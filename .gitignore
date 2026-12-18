@@ -10,3 +10,5 @@ dist/
 !.dev.vars.example
 !.env.example
 .DS_Store
+.agents/
+.agent_progress.md
