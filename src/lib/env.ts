@@ -1,5 +1,3 @@
-import { env as cfEnv } from 'cloudflare:workers';
-
 export interface AppEnv {
   DATABASE_URL: string;
   CLOUDINARY_CLOUD_NAME: string;
@@ -13,18 +11,13 @@ export interface AppEnv {
 }
 
 function readVar(key: keyof AppEnv): string {
-  const cfRecord = cfEnv as unknown as Record<string, string | undefined>;
-  if (cfRecord && typeof cfRecord[key] === 'string' && cfRecord[key] !== '') {
-    return cfRecord[key] as string;
+  if (typeof process !== 'undefined' && process.env && typeof process.env[key] === 'string' && process.env[key] !== '') {
+    return process.env[key] as string;
   }
 
   const metaEnv = import.meta.env as Record<string, string | undefined>;
   if (typeof metaEnv[key] === 'string' && metaEnv[key] !== '') {
     return metaEnv[key] as string;
-  }
-
-  if (typeof process !== 'undefined' && process.env && typeof process.env[key] === 'string') {
-    return process.env[key] as string;
   }
 
   return '';
@@ -40,6 +33,6 @@ export function getEnv(): AppEnv {
     SESSION_SECRET: readVar('SESSION_SECRET'),
     TURNSTILE_SITE_KEY: readVar('TURNSTILE_SITE_KEY'),
     TURNSTILE_SECRET_KEY: readVar('TURNSTILE_SECRET_KEY'),
-    PUBLIC_SITE_URL: readVar('PUBLIC_SITE_URL') || 'https://nama.is-a.dev',
+    PUBLIC_SITE_URL: readVar('PUBLIC_SITE_URL') || 'https://alvainds.is-a.dev',
   };
 }

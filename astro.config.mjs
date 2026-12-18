@@ -1,10 +1,8 @@
 import { defineConfig } from 'astro/config';
-import cloudflare from '@astrojs/cloudflare';
+import vercel from '@astrojs/vercel';
 
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || 'https://nama.is-a.dev',
+  site: process.env.PUBLIC_SITE_URL || 'https://alvainds.is-a.dev',
   output: 'server',
-  adapter: cloudflare({
-    imageService: 'compile',
-  }),
+  adapter: vercel(),
 });
