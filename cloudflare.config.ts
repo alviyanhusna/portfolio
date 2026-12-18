@@ -7,6 +7,7 @@ export default defineConfig(() => ({
     compatibilityFlags: ['nodejs_compat'],
     entrypoint: '@astrojs/cloudflare/entrypoints/server',
     env: {
+      SESSION: bindings.kv({ id: 'a67daafd776146b08a5aecaf115a5256' }),
       DATABASE_URL: bindings.secret(),
       CLOUDINARY_CLOUD_NAME: bindings.secret(),
       CLOUDINARY_API_KEY: bindings.secret(),
