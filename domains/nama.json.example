@@ -1,0 +1,9 @@
+{
+  "owner": {
+    "username": "<username-github>",
+    "email": "<email-kamu>"
+  },
+  "record": {
+    "CNAME": "<proyek>.pages.dev"
+  }
+}

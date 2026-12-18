@@ -1,0 +1,63 @@
+---
+import '../styles/global.css';
+import { getEnv } from '../lib/env';
+
+interface Props {
+  title?: string;
+  description?: string;
+  path?: string;
+  noindex?: boolean;
+}
+
+const env = getEnv();
+const {
+  title = 'Portofolio Modern — Full-Stack Developer',
+  description = 'Portofolio proyek web modern, arsitektur serverless, dan studi kasus rekayasa perangkat lunak.',
+  path = '/',
+  noindex = false,
+} = Astro.props;
+
+const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
+---
+
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonicalUrl} />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container nav-bar">
+        <a class="brand" href="/">Portofolio</a>
+        <nav class="nav-links">
+          <a href="/#proyek">Proyek</a>
+          <a href="/#kontak">Kontak</a>
+          <a href="/admin">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <slot />
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <span>Dibangun dengan Astro + Cloudflare Workers + Neon PostgreSQL + Cloudinary.</span>
+      </div>
+    </footer>
+  </body>
+</html>

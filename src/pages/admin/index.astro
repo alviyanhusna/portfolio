@@ -1,0 +1,258 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { isAdminRequest } from '../../lib/auth';
+import { getDb, type ContactMessageRow, type ProjectRow } from '../../lib/db';
+import { getEnv } from '../../lib/env';
+
+const env = getEnv();
+const isAuthenticated = await isAdminRequest(Astro.request, env.SESSION_SECRET);
+
+let projects: ProjectRow[] = [];
+let messages: ContactMessageRow[] = [];
+let dbError = '';
+
+if (isAuthenticated && env.DATABASE_URL) {
+  try {
+    const sql = getDb(env.DATABASE_URL);
+    projects = (await sql`
+      SELECT id, slug, title, summary, tech_stack, repo_url, live_url, cover_url, cover_public_id, is_published, sort_order, created_at, updated_at
+      FROM projects
+      ORDER BY sort_order ASC, created_at DESC
+    `) as ProjectRow[];
+    messages = (await sql`
+      SELECT id, name, email, message, created_at
+      FROM contact_messages
+      ORDER BY created_at DESC
+      LIMIT 30
+    `) as ContactMessageRow[];
+  } catch (err) {
+    dbError = err instanceof Error ? err.message : 'Gagal memuat data admin.';
+  }
+}
+---
+
+<BaseLayout title="Admin Panel — Portofolio" path="/admin" noindex={true}>
+  <h1>Admin Panel</h1>
+
+  {!isAuthenticated ? (
+    <div class="form-card">
+      <h2 style="margin-top: 0;">Masuk Admin</h2>
+      {(!env.ADMIN_PASSWORD_HASH || !env.SESSION_SECRET) && (
+        <div class="alert alert-warning">
+          <code>ADMIN_PASSWORD_HASH</code> atau <code>SESSION_SECRET</code> belum diisi di{' '}
+          <code>.dev.vars</code>. Jalankan <code>npm run hash-password "password"</code> untuk membuatnya.
+        </div>
+      )}
+      <form id="login-form">
+        <div class="field">
+          <label for="admin-password">Password Admin</label>
+          <input id="admin-password" name="password" type="password" required />
+        </div>
+        <button class="btn btn-primary" type="submit">Masuk</button>
+        <p id="login-feedback" style="margin-top: 0.75rem; font-size: 0.9rem;"></p>
+      </form>
+    </div>
+  ) : (
+    <div>
+      <div class="btn-group" style="margin-bottom: 2rem;">
+        <button id="toggle-add-project" class="btn btn-primary" type="button">+ Tambah Proyek</button>
+        <button id="logout-btn" class="btn btn-secondary" type="button">Keluar</button>
+      </div>
+
+      {dbError && <div class="alert alert-error">{dbError}</div>}
+
+      <section id="add-project-section" hidden>
+        <div style="display: flex; align-items: center; justify-content: space-between; max-width: 640px; margin-bottom: 1.25rem;">
+          <h2 style="margin: 0;">Tambah Proyek Baru</h2>
+          <button id="close-add-project" class="btn btn-secondary" type="button">Tutup</button>
+        </div>
+        <div class="form-card">
+          <form id="project-form">
+            <div class="field">
+              <label for="proj-slug">Slug</label>
+              <input id="proj-slug" name="slug" type="text" required placeholder="sistem-kasir-cloud" />
+            </div>
+            <div class="field">
+              <label for="proj-title">Judul Proyek</label>
+              <input id="proj-title" name="title" type="text" required placeholder="Sistem Kasir Cloud" />
+            </div>
+            <div class="field">
+              <label for="proj-summary">Ringkasan</label>
+              <textarea id="proj-summary" name="summary" rows="3" required></textarea>
+            </div>
+            <div class="field">
+              <label for="proj-stack">Tech Stack (pisahkan dengan koma)</label>
+              <input id="proj-stack" name="tech_stack" type="text" placeholder="Astro, PostgreSQL, Cloudflare" />
+            </div>
+            <div class="field">
+              <label for="proj-repo">URL Repositori</label>
+              <input id="proj-repo" name="repo_url" type="url" placeholder="https://github.com/..." />
+            </div>
+            <div class="field">
+              <label for="proj-live">URL Live Demo</label>
+              <input id="proj-live" name="live_url" type="url" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label for="proj-file">Upload Cover Gambar (Cloudinary Signed Upload, maks 5 MB)</label>
+              <input id="proj-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
+              <input id="proj-cover-url" name="cover_url" type="hidden" />
+              <input id="proj-cover-id" name="cover_public_id" type="hidden" />
+              <p id="upload-status" style="font-size: 0.85rem; color: var(--text-muted);"></p>
+            </div>
+            <button class="btn btn-primary" type="submit">Simpan Proyek</button>
+            <p id="project-feedback" style="margin-top: 0.75rem; font-size: 0.9rem;"></p>
+          </form>
+        </div>
+      </section>
+
+      <section>
+        <h2>Daftar Proyek ({projects.length})</h2>
+        <div class="grid">
+          {projects.map((p) => (
+            <article class="card">
+              <h3>{p.title}</h3>
+              <p>{p.summary}</p>
+              <div class="btn-group">
+                <button class="btn btn-danger delete-project" data-id={p.id} type="button">
+                  Hapus
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section>
+        <h2>Pesan Masuk ({messages.length})</h2>
+        <div class="grid">
+          {messages.map((m) => (
+            <article class="card">
+              <h3>{m.name}</h3>
+              <p style="font-size: 0.85rem;">{m.email}</p>
+              <p>{m.message}</p>
+            </article>
+          ))}
+        </div>
+      </section>
+    </div>
+  )}
+
+  <script is:inline>
+    document.getElementById('login-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById('login-feedback');
+      const password = document.getElementById('admin-password')?.value || '';
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password }),
+      });
+      if (res.ok) {
+        window.location.reload();
+        return;
+      }
+      const data = await res.json().catch(() => ({}));
+      if (feedback) {
+        feedback.textContent = data.message || 'Login gagal.';
+        feedback.style.color = 'var(--danger)';
+      }
+    });
+
+    document.getElementById('logout-btn')?.addEventListener('click', async () => {
+      await fetch('/api/auth/logout', { method: 'POST' });
+      window.location.reload();
+    });
+
+    const addSection = document.getElementById('add-project-section');
+    document.getElementById('toggle-add-project')?.addEventListener('click', () => {
+      if (addSection) addSection.hidden = !addSection.hidden;
+    });
+    document.getElementById('close-add-project')?.addEventListener('click', () => {
+      if (addSection) addSection.hidden = true;
+    });
+
+    document.getElementById('proj-file')?.addEventListener('change', async (e) => {
+      const input = e.target;
+      const file = input?.files?.[0];
+      const status = document.getElementById('upload-status');
+      if (!file || !status) return;
+
+      status.textContent = 'Meminta signature upload...';
+      const signRes = await fetch('/api/upload-sign', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mimeType: file.type, fileSize: file.size, folder: 'portfolio' }),
+      });
+      const signData = await signRes.json();
+      if (!signRes.ok) {
+        status.textContent = signData.message || 'Gagal membuat signature upload.';
+        return;
+      }
+
+      status.textContent = 'Mengunggah ke Cloudinary...';
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('api_key', signData.apiKey);
+      formData.append('timestamp', String(signData.timestamp));
+      formData.append('signature', signData.signature);
+      formData.append('folder', signData.folder);
+
+      const resourceType = file.type === 'application/pdf' ? 'raw' : 'image';
+      const uploadRes = await fetch(
+        `https://api.cloudinary.com/v1_1/${signData.cloudName}/${resourceType}/upload`,
+        { method: 'POST', body: formData }
+      );
+      const uploaded = await uploadRes.json();
+      if (!uploadRes.ok) {
+        status.textContent = uploaded?.error?.message || 'Upload ke Cloudinary gagal.';
+        return;
+      }
+
+      document.getElementById('proj-cover-url').value = uploaded.secure_url || '';
+      document.getElementById('proj-cover-id').value = uploaded.public_id || '';
+      status.textContent = `Berhasil diunggah: ${uploaded.public_id}`;
+    });
+
+    document.getElementById('project-form')?.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const feedback = document.getElementById('project-feedback');
+      const form = e.target;
+      const fd = new FormData(form);
+      const stackRaw = String(fd.get('tech_stack') || '');
+      const techStack = stackRaw.split(',').map((s) => s.trim()).filter(Boolean);
+
+      const res = await fetch('/api/projects', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          slug: fd.get('slug'),
+          title: fd.get('title'),
+          summary: fd.get('summary'),
+          tech_stack: techStack,
+          repo_url: fd.get('repo_url'),
+          live_url: fd.get('live_url'),
+          cover_url: fd.get('cover_url'),
+          cover_public_id: fd.get('cover_public_id'),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        if (feedback) {
+          feedback.textContent = data.message || 'Gagal menyimpan proyek.';
+          feedback.style.color = 'var(--danger)';
+        }
+        return;
+      }
+      window.location.reload();
+    });
+
+    document.querySelectorAll('.delete-project').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        if (!id) return;
+        const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' });
+        if (res.ok) window.location.reload();
+      });
+    });
+  </script>
+</BaseLayout>
