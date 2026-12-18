@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { isAdminRequest } from '../../lib/auth';
+import { optimizeCloudinaryUrl } from '../../lib/cloudinary';
 import { getDb, type ContactMessageRow, type ProjectRow } from '../../lib/db';
 import { getEnv } from '../../lib/env';
 
@@ -29,6 +30,17 @@ if (isAuthenticated && env.DATABASE_URL) {
     dbError = err instanceof Error ? err.message : 'Gagal memuat data admin.';
   }
 }
+
+const formatDateId = (iso: string) => {
+  try {
+    return new Intl.DateTimeFormat('id-ID', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+};
 ---
 
 <BaseLayout title="Admin Panel — Portofolio" path="/admin" noindex={true}>
@@ -48,6 +60,11 @@ if (isAuthenticated && env.DATABASE_URL) {
           <label for="admin-password">Password Admin</label>
           <input id="admin-password" name="password" type="password" required />
         </div>
+        {env.TURNSTILE_SITE_KEY && (
+          <div class="field">
+            <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY}></div>
+          </div>
+        )}
         <button class="btn btn-primary" type="submit">Masuk</button>
         <p id="login-feedback" style="margin-top: 0.75rem; font-size: 0.9rem;"></p>
       </form>
@@ -63,22 +80,23 @@ if (isAuthenticated && env.DATABASE_URL) {
 
       <section id="add-project-section" hidden>
         <div style="display: flex; align-items: center; justify-content: space-between; max-width: 640px; margin-bottom: 1.25rem;">
-          <h2 style="margin: 0;">Tambah Proyek Baru</h2>
+          <h2 id="project-form-title" style="margin: 0;">Tambah Proyek Baru</h2>
           <button id="close-add-project" class="btn btn-secondary" type="button">Tutup</button>
         </div>
         <div class="form-card">
           <form id="project-form">
-            <div class="field">
-              <label for="proj-slug">Slug</label>
-              <input id="proj-slug" name="slug" type="text" required placeholder="sistem-kasir-cloud" />
-            </div>
+            <input id="proj-edit-id" type="hidden" />
             <div class="field">
               <label for="proj-title">Judul Proyek</label>
-              <input id="proj-title" name="title" type="text" required placeholder="Sistem Kasir Cloud" />
+              <input id="proj-title" name="title" type="text" required maxlength="180" placeholder="Sistem Kasir Cloud" />
+            </div>
+            <div class="field">
+              <label for="proj-slug">Slug</label>
+              <input id="proj-slug" name="slug" type="text" required maxlength="120" placeholder="sistem-kasir-cloud" />
             </div>
             <div class="field">
               <label for="proj-summary">Ringkasan</label>
-              <textarea id="proj-summary" name="summary" rows="3" required></textarea>
+              <textarea id="proj-summary" name="summary" rows="3" required maxlength="2000"></textarea>
             </div>
             <div class="field">
               <label for="proj-stack">Tech Stack (pisahkan dengan koma)</label>
@@ -92,14 +110,28 @@ if (isAuthenticated && env.DATABASE_URL) {
               <label for="proj-live">URL Live Demo</label>
               <input id="proj-live" name="live_url" type="url" placeholder="https://..." />
             </div>
+            <div class="field" style="display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+              <div style="flex: 1; min-width: 140px;">
+                <label for="proj-sort-order">Urutan Tampil</label>
+                <input id="proj-sort-order" name="sort_order" type="number" value="0" />
+              </div>
+              <label style="display: inline-flex; align-items: center; gap: 0.5rem; margin: 1.4rem 0 0; cursor: pointer;">
+                <input id="proj-published" name="is_published" type="checkbox" checked style="width: auto;" />
+                <span>Publikasikan Proyek</span>
+              </label>
+            </div>
             <div class="field">
               <label for="proj-file">Upload Cover Gambar (Cloudinary Signed Upload, maks 5 MB)</label>
               <input id="proj-file" type="file" accept="image/jpeg,image/png,image/webp,application/pdf" />
               <input id="proj-cover-url" name="cover_url" type="hidden" />
               <input id="proj-cover-id" name="cover_public_id" type="hidden" />
-              <p id="upload-status" style="font-size: 0.85rem; color: var(--text-muted);"></p>
+              <img id="cover-preview" class="cover" alt="Preview cover" style="max-height: 180px; margin-top: 0.5rem;" hidden />
+              <div class="btn-group" style="margin-top: 0.5rem;">
+                <button id="clear-cover-btn" class="btn btn-secondary" type="button" hidden>Hapus Cover</button>
+              </div>
+              <p id="upload-status" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 0.4rem;"></p>
             </div>
-            <button class="btn btn-primary" type="submit">Simpan Proyek</button>
+            <button id="project-submit-btn" class="btn btn-primary" type="submit">Simpan Proyek</button>
             <p id="project-feedback" style="margin-top: 0.75rem; font-size: 0.9rem;"></p>
           </form>
         </div>
@@ -110,10 +142,28 @@ if (isAuthenticated && env.DATABASE_URL) {
         <div class="grid">
           {projects.map((p) => (
             <article class="card">
+              {p.cover_url && (
+                <img
+                  class="cover"
+                  src={optimizeCloudinaryUrl(p.cover_url, 600) || p.cover_url}
+                  alt={p.title}
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <div style="display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <span class="tag" style={p.is_published ? 'color: var(--success); border-color: rgba(34, 197, 94, 0.35);' : 'color: var(--warning); border-color: rgba(245, 158, 11, 0.35);'}>
+                  {p.is_published ? 'Publik' : 'Draft'}
+                </span>
+                <span style="font-size: 0.8rem; color: var(--text-muted);">Urutan: {p.sort_order}</span>
+              </div>
               <h3>{p.title}</h3>
               <p>{p.summary}</p>
               <div class="btn-group">
-                <button class="btn btn-danger delete-project" data-id={p.id} type="button">
+                <button class="btn btn-secondary edit-project" data-id={p.id} type="button">
+                  Edit
+                </button>
+                <button class="btn btn-danger delete-project" data-id={p.id} data-title={p.title} type="button">
                   Hapus
                 </button>
               </div>
@@ -127,34 +177,75 @@ if (isAuthenticated && env.DATABASE_URL) {
         <div class="grid">
           {messages.map((m) => (
             <article class="card">
-              <h3>{m.name}</h3>
-              <p style="font-size: 0.85rem;">{m.email}</p>
+              <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.5rem; flex-wrap: wrap;">
+                <h3 style="margin: 0;">{m.name}</h3>
+                <span style="font-size: 0.78rem; color: var(--text-muted);">{formatDateId(m.created_at)}</span>
+              </div>
+              <p style="font-size: 0.85rem;">
+                <a href={`mailto:${m.email}`}>{m.email}</a>
+              </p>
               <p>{m.message}</p>
+              <div class="btn-group">
+                <button class="btn btn-danger delete-message" data-id={m.id} data-name={m.name} type="button">
+                  Hapus
+                </button>
+              </div>
             </article>
           ))}
         </div>
       </section>
+
+      <script
+        id="admin-projects-data"
+        type="application/json"
+        set:html={JSON.stringify(projects).replace(/</g, '\\u003c')}
+      />
     </div>
+  )}
+
+  {!isAuthenticated && env.TURNSTILE_SITE_KEY && (
+    <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   )}
 
   <script is:inline>
     document.getElementById('login-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
+      const loginForm = e.target;
+      const submitBtn = loginForm.querySelector('button[type="submit"]');
       const feedback = document.getElementById('login-feedback');
-      const password = document.getElementById('admin-password')?.value || '';
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
-      });
-      if (res.ok) {
-        window.location.reload();
-        return;
-      }
-      const data = await res.json().catch(() => ({}));
-      if (feedback) {
-        feedback.textContent = data.message || 'Login gagal.';
-        feedback.style.color = 'var(--danger)';
+      const fd = new FormData(loginForm);
+      const password = String(fd.get('password') || '');
+      const turnstileToken = String(fd.get('cf-turnstile-response') || '');
+
+      if (submitBtn) submitBtn.disabled = true;
+      try {
+        const res = await fetch('/api/auth/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            password,
+            'cf-turnstile-response': turnstileToken,
+          }),
+        });
+        if (res.ok) {
+          window.location.reload();
+          return;
+        }
+        const data = await res.json().catch(() => ({}));
+        if (feedback) {
+          feedback.textContent = data.message || 'Login gagal.';
+          feedback.style.color = 'var(--danger)';
+        }
+        if (window.turnstile && typeof window.turnstile.reset === 'function') {
+          window.turnstile.reset();
+        }
+      } catch {
+        if (feedback) {
+          feedback.textContent = 'Terjadi kesalahan jaringan.';
+          feedback.style.color = 'var(--danger)';
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
       }
     });
 
@@ -164,20 +255,142 @@ if (isAuthenticated && env.DATABASE_URL) {
     });
 
     const addSection = document.getElementById('add-project-section');
-    document.getElementById('toggle-add-project')?.addEventListener('click', () => {
-      if (addSection) addSection.hidden = !addSection.hidden;
+    const projectForm = document.getElementById('project-form');
+    const formHeading = document.getElementById('project-form-title');
+    const editIdInput = document.getElementById('proj-edit-id');
+    const titleInput = document.getElementById('proj-title');
+    const slugInput = document.getElementById('proj-slug');
+    const summaryInput = document.getElementById('proj-summary');
+    const stackInput = document.getElementById('proj-stack');
+    const repoInput = document.getElementById('proj-repo');
+    const liveInput = document.getElementById('proj-live');
+    const sortOrderInput = document.getElementById('proj-sort-order');
+    const publishedInput = document.getElementById('proj-published');
+    const coverUrlInput = document.getElementById('proj-cover-url');
+    const coverIdInput = document.getElementById('proj-cover-id');
+    const coverPreview = document.getElementById('cover-preview');
+    const clearCoverBtn = document.getElementById('clear-cover-btn');
+    const uploadStatus = document.getElementById('upload-status');
+    const projectFeedback = document.getElementById('project-feedback');
+    const submitBtn = document.getElementById('project-submit-btn');
+
+    let slugTouched = false;
+    const toSlug = (val) =>
+      String(val || '')
+        .toLowerCase()
+        .trim()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 120);
+
+    const setCoverPreview = (url) => {
+      if (!coverPreview || !clearCoverBtn) return;
+      if (url) {
+        coverPreview.src = url;
+        coverPreview.hidden = false;
+        clearCoverBtn.hidden = false;
+      } else {
+        coverPreview.removeAttribute('src');
+        coverPreview.hidden = true;
+        clearCoverBtn.hidden = true;
+      }
+    };
+
+    const resetToCreateMode = () => {
+      projectForm?.reset();
+      if (editIdInput) editIdInput.value = '';
+      if (formHeading) formHeading.textContent = 'Tambah Proyek Baru';
+      if (submitBtn) submitBtn.textContent = 'Simpan Proyek';
+      if (slugInput) slugInput.disabled = false;
+      if (sortOrderInput) sortOrderInput.value = '0';
+      if (publishedInput) publishedInput.checked = true;
+      if (coverUrlInput) coverUrlInput.value = '';
+      if (coverIdInput) coverIdInput.value = '';
+      if (uploadStatus) uploadStatus.textContent = '';
+      if (projectFeedback) projectFeedback.textContent = '';
+      slugTouched = false;
+      setCoverPreview('');
+    };
+
+    titleInput?.addEventListener('input', () => {
+      if (!editIdInput?.value && !slugTouched && slugInput) {
+        slugInput.value = toSlug(titleInput.value);
+      }
     });
+
+    slugInput?.addEventListener('input', () => {
+      slugTouched = slugInput.value.trim().length > 0;
+    });
+
+    document.getElementById('toggle-add-project')?.addEventListener('click', () => {
+      if (!addSection) return;
+      if (addSection.hidden) {
+        resetToCreateMode();
+        addSection.hidden = false;
+      } else if (editIdInput?.value) {
+        resetToCreateMode();
+      } else {
+        addSection.hidden = true;
+      }
+    });
+
     document.getElementById('close-add-project')?.addEventListener('click', () => {
       if (addSection) addSection.hidden = true;
+      resetToCreateMode();
+    });
+
+    clearCoverBtn?.addEventListener('click', () => {
+      if (coverUrlInput) coverUrlInput.value = '';
+      if (coverIdInput) coverIdInput.value = '';
+      if (uploadStatus) uploadStatus.textContent = 'Cover dihapus (simpan untuk menerapkan).';
+      setCoverPreview('');
+    });
+
+    const projectsDataEl = document.getElementById('admin-projects-data');
+    let projectsList = [];
+    try {
+      projectsList = projectsDataEl ? JSON.parse(projectsDataEl.textContent || '[]') : [];
+    } catch {
+      projectsList = [];
+    }
+
+    document.querySelectorAll('.edit-project').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = Number(btn.getAttribute('data-id'));
+        const proj = projectsList.find((item) => item.id === id);
+        if (!proj || !addSection) return;
+
+        if (editIdInput) editIdInput.value = String(proj.id);
+        if (formHeading) formHeading.textContent = `Edit Proyek: ${proj.title}`;
+        if (submitBtn) submitBtn.textContent = 'Perbarui Proyek';
+        if (titleInput) titleInput.value = proj.title || '';
+        if (slugInput) {
+          slugInput.value = proj.slug || '';
+          slugInput.disabled = true;
+        }
+        if (summaryInput) summaryInput.value = proj.summary || '';
+        if (stackInput) stackInput.value = Array.isArray(proj.tech_stack) ? proj.tech_stack.join(', ') : '';
+        if (repoInput) repoInput.value = proj.repo_url || '';
+        if (liveInput) liveInput.value = proj.live_url || '';
+        if (sortOrderInput) sortOrderInput.value = String(proj.sort_order ?? 0);
+        if (publishedInput) publishedInput.checked = Boolean(proj.is_published);
+        if (coverUrlInput) coverUrlInput.value = proj.cover_url || '';
+        if (coverIdInput) coverIdInput.value = proj.cover_public_id || '';
+        if (uploadStatus) uploadStatus.textContent = '';
+        if (projectFeedback) projectFeedback.textContent = '';
+        setCoverPreview(proj.cover_url || '');
+
+        addSection.hidden = false;
+        addSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
     });
 
     document.getElementById('proj-file')?.addEventListener('change', async (e) => {
       const input = e.target;
       const file = input?.files?.[0];
-      const status = document.getElementById('upload-status');
-      if (!file || !status) return;
+      if (!file || !uploadStatus) return;
 
-      status.textContent = 'Meminta signature upload...';
+      uploadStatus.textContent = 'Meminta signature upload...';
       const signRes = await fetch('/api/upload-sign', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -185,11 +398,11 @@ if (isAuthenticated && env.DATABASE_URL) {
       });
       const signData = await signRes.json();
       if (!signRes.ok) {
-        status.textContent = signData.message || 'Gagal membuat signature upload.';
+        uploadStatus.textContent = signData.message || 'Gagal membuat signature upload.';
         return;
       }
 
-      status.textContent = 'Mengunggah ke Cloudinary...';
+      uploadStatus.textContent = 'Mengunggah ke Cloudinary...';
       const formData = new FormData();
       formData.append('file', file);
       formData.append('api_key', signData.apiKey);
@@ -204,53 +417,91 @@ if (isAuthenticated && env.DATABASE_URL) {
       );
       const uploaded = await uploadRes.json();
       if (!uploadRes.ok) {
-        status.textContent = uploaded?.error?.message || 'Upload ke Cloudinary gagal.';
+        uploadStatus.textContent = uploaded?.error?.message || 'Upload ke Cloudinary gagal.';
         return;
       }
 
-      document.getElementById('proj-cover-url').value = uploaded.secure_url || '';
-      document.getElementById('proj-cover-id').value = uploaded.public_id || '';
-      status.textContent = `Berhasil diunggah: ${uploaded.public_id}`;
+      if (coverUrlInput) coverUrlInput.value = uploaded.secure_url || '';
+      if (coverIdInput) coverIdInput.value = uploaded.public_id || '';
+      setCoverPreview(uploaded.secure_url || '');
+      uploadStatus.textContent = `Berhasil diunggah: ${uploaded.public_id}`;
     });
 
-    document.getElementById('project-form')?.addEventListener('submit', async (e) => {
+    projectForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const feedback = document.getElementById('project-feedback');
-      const form = e.target;
-      const fd = new FormData(form);
-      const stackRaw = String(fd.get('tech_stack') || '');
-      const techStack = stackRaw.split(',').map((s) => s.trim()).filter(Boolean);
-
-      const res = await fetch('/api/projects', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          slug: fd.get('slug'),
-          title: fd.get('title'),
-          summary: fd.get('summary'),
-          tech_stack: techStack,
-          repo_url: fd.get('repo_url'),
-          live_url: fd.get('live_url'),
-          cover_url: fd.get('cover_url'),
-          cover_public_id: fd.get('cover_public_id'),
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        if (feedback) {
-          feedback.textContent = data.message || 'Gagal menyimpan proyek.';
-          feedback.style.color = 'var(--danger)';
-        }
-        return;
+      if (submitBtn) submitBtn.disabled = true;
+      if (projectFeedback) {
+        projectFeedback.textContent = 'Menyimpan proyek...';
+        projectFeedback.style.color = 'var(--text-muted)';
       }
-      window.location.reload();
+
+      const editId = editIdInput?.value?.trim();
+      const stackRaw = String(stackInput?.value || '');
+      const techStack = stackRaw.split(',').map((s) => s.trim()).filter(Boolean);
+      const sortOrderVal = Number(sortOrderInput?.value || 0);
+
+      const payload = {
+        slug: slugInput?.value?.trim() || '',
+        title: titleInput?.value?.trim() || '',
+        summary: summaryInput?.value?.trim() || '',
+        tech_stack: techStack,
+        repo_url: repoInput?.value?.trim() || '',
+        live_url: liveInput?.value?.trim() || '',
+        cover_url: coverUrlInput?.value?.trim() || '',
+        cover_public_id: coverIdInput?.value?.trim() || '',
+        sort_order: Number.isFinite(sortOrderVal) ? sortOrderVal : 0,
+        is_published: Boolean(publishedInput?.checked),
+      };
+
+      try {
+        const endpoint = editId ? `/api/projects/${editId}` : '/api/projects';
+        const method = editId ? 'PUT' : 'POST';
+        const res = await fetch(endpoint, {
+          method,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          if (projectFeedback) {
+            projectFeedback.textContent = data.message || 'Gagal menyimpan proyek.';
+            projectFeedback.style.color = 'var(--danger)';
+          }
+          return;
+        }
+        window.location.reload();
+      } catch {
+        if (projectFeedback) {
+          projectFeedback.textContent = 'Terjadi kesalahan jaringan.';
+          projectFeedback.style.color = 'var(--danger)';
+        }
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
     });
 
     document.querySelectorAll('.delete-project').forEach((btn) => {
       btn.addEventListener('click', async () => {
         const id = btn.getAttribute('data-id');
+        const title = btn.getAttribute('data-title') || 'proyek ini';
         if (!id) return;
+        if (!window.confirm(`Yakin ingin menghapus "${title}"? Cover di Cloudinary juga akan dihapus.`)) {
+          return;
+        }
         const res = await fetch(`/api/projects/${id}`, { method: 'DELETE' });
+        if (res.ok) window.location.reload();
+      });
+    });
+
+    document.querySelectorAll('.delete-message').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const id = btn.getAttribute('data-id');
+        const name = btn.getAttribute('data-name') || 'pengirim ini';
+        if (!id) return;
+        if (!window.confirm(`Hapus pesan dari "${name}"?`)) {
+          return;
+        }
+        const res = await fetch(`/api/messages/${id}`, { method: 'DELETE' });
         if (res.ok) window.location.reload();
       });
     });

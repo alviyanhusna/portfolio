@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Halaman Tidak Ditemukan — Alviyan Dhafin Husna"
+  description="Halaman yang Anda cari tidak ditemukan."
+  path="/404"
+  noindex={true}
+>
+  <section class="hero" style="padding: 4rem 0;">
+    <span class="badge">404 &bull; Tidak Ditemukan</span>
+    <h1>Halaman Tidak Ditemukan</h1>
+    <p class="lead">
+      Maaf, halaman yang Anda tuju tidak tersedia atau sudah dipindahkan.
+    </p>
+    <div class="btn-group">
+      <a class="btn btn-primary" href="/">Kembali ke Beranda</a>
+    </div>
+  </section>
+</BaseLayout>

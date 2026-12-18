@@ -2,7 +2,13 @@ import type { APIRoute } from 'astro';
 import { isAdminRequest } from '../../../lib/auth';
 import { getDb } from '../../../lib/db';
 import { getEnv } from '../../../lib/env';
-import { jsonError, jsonOk } from '../../../lib/http';
+import {
+  getPgErrorCode,
+  isValidSlug,
+  jsonError,
+  jsonOk,
+  sanitizeHttpUrl,
+} from '../../../lib/http';
 
 export const GET: APIRoute = async () => {
   const env = getEnv();
@@ -55,12 +61,39 @@ export const POST: APIRoute = async ({ request }) => {
     return jsonError('VALIDATION_ERROR', 'Field slug, title, dan summary wajib diisi.', 400);
   }
 
+  if (!isValidSlug(slug)) {
+    return jsonError(
+      'VALIDATION_ERROR',
+      'Format slug hanya boleh huruf kecil, angka, dan tanda hubung (maks 120 karakter).',
+      400
+    );
+  }
+
+  if (title.length > 180 || summary.length > 2000) {
+    return jsonError(
+      'VALIDATION_ERROR',
+      'Judul maksimal 180 karakter dan ringkasan maksimal 2000 karakter.',
+      400
+    );
+  }
+
+  const repoUrlCheck = sanitizeHttpUrl(body.repo_url);
+  const liveUrlCheck = sanitizeHttpUrl(body.live_url);
+  const coverUrlCheck = sanitizeHttpUrl(body.cover_url);
+  if (!repoUrlCheck.ok || !liveUrlCheck.ok || !coverUrlCheck.ok) {
+    return jsonError(
+      'VALIDATION_ERROR',
+      'URL harus menggunakan protokol http:// atau https://.',
+      400
+    );
+  }
+
   const techStack = Array.isArray(body.tech_stack)
     ? body.tech_stack.filter((item): item is string => typeof item === 'string' && item.trim() !== '')
     : [];
-  const repoUrl = typeof body.repo_url === 'string' && body.repo_url.trim() ? body.repo_url.trim() : null;
-  const liveUrl = typeof body.live_url === 'string' && body.live_url.trim() ? body.live_url.trim() : null;
-  const coverUrl = typeof body.cover_url === 'string' && body.cover_url.trim() ? body.cover_url.trim() : null;
+  const repoUrl = repoUrlCheck.value;
+  const liveUrl = liveUrlCheck.value;
+  const coverUrl = coverUrlCheck.value;
   const coverPublicId =
     typeof body.cover_public_id === 'string' && body.cover_public_id.trim()
       ? body.cover_public_id.trim()
@@ -84,7 +117,9 @@ export const POST: APIRoute = async ({ request }) => {
 
     return jsonOk({ data: inserted[0] }, 201);
   } catch (err) {
-    const msg = err instanceof Error ? err.message : 'Gagal menyimpan proyek.';
-    return jsonError('DATABASE_ERROR', msg, 500);
+    if (getPgErrorCode(err) === '23505') {
+      return jsonError('CONFLICT', 'Slug proyek sudah digunakan.', 409);
+    }
+    return jsonError('DATABASE_ERROR', 'Gagal menyimpan proyek.', 500);
   }
 };

@@ -8,11 +8,15 @@ export interface AppEnv {
   TURNSTILE_SITE_KEY: string;
   TURNSTILE_SECRET_KEY: string;
   PUBLIC_SITE_URL: string;
+  TELEGRAM_BOT_TOKEN: string;
+  TELEGRAM_CHAT_ID: string;
+  DISCORD_WEBHOOK_URL: string;
 }
 
 function readVar(key: keyof AppEnv): string {
-  if (typeof process !== 'undefined' && process.env && typeof process.env[key] === 'string' && process.env[key] !== '') {
-    return process.env[key] as string;
+  const procEnv = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env;
+  if (procEnv && typeof procEnv[key] === 'string' && procEnv[key] !== '') {
+    return procEnv[key] as string;
   }
 
   const metaEnv = import.meta.env as Record<string, string | undefined>;
@@ -34,5 +38,8 @@ export function getEnv(): AppEnv {
     TURNSTILE_SITE_KEY: readVar('TURNSTILE_SITE_KEY'),
     TURNSTILE_SECRET_KEY: readVar('TURNSTILE_SECRET_KEY'),
     PUBLIC_SITE_URL: readVar('PUBLIC_SITE_URL') || 'https://alvainds.is-a.dev',
+    TELEGRAM_BOT_TOKEN: readVar('TELEGRAM_BOT_TOKEN'),
+    TELEGRAM_CHAT_ID: readVar('TELEGRAM_CHAT_ID'),
+    DISCORD_WEBHOOK_URL: readVar('DISCORD_WEBHOOK_URL'),
   };
 }

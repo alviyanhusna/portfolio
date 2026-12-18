@@ -5,6 +5,7 @@ import { jsonOk } from '../../lib/http';
 
 export const GET: APIRoute = async () => {
   const env = getEnv();
+  const noCacheHeaders = { 'Cache-Control': 'no-store' };
 
   if (!env.DATABASE_URL) {
     return jsonOk(
@@ -13,22 +14,24 @@ export const GET: APIRoute = async () => {
         db: 'unreachable',
         reason: 'DATABASE_URL belum dikonfigurasi.',
       },
-      503
+      503,
+      noCacheHeaders
     );
   }
 
   try {
     const sql = getDb(env.DATABASE_URL);
     await sql`SELECT 1`;
-    return jsonOk({ status: 'ok', db: 'connected' }, 200);
-  } catch (err) {
+    return jsonOk({ status: 'ok', db: 'connected' }, 200, noCacheHeaders);
+  } catch {
     return jsonOk(
       {
         status: 'error',
         db: 'unreachable',
-        reason: err instanceof Error ? err.message : 'Koneksi database gagal.',
+        reason: 'Koneksi database gagal.',
       },
-      503
+      503,
+      noCacheHeaders
     );
   }
 };

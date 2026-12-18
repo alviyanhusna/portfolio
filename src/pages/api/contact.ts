@@ -1,7 +1,8 @@
 import type { APIRoute } from 'astro';
 import { getDb } from '../../lib/db';
 import { getEnv } from '../../lib/env';
-import { jsonError, jsonOk } from '../../lib/http';
+import { getClientIp, jsonError, jsonOk } from '../../lib/http';
+import { notifyNewContactMessage } from '../../lib/notify';
 import { verifyTurnstileToken } from '../../lib/turnstile';
 
 export const POST: APIRoute = async ({ request }) => {
@@ -26,12 +27,20 @@ export const POST: APIRoute = async ({ request }) => {
     return jsonError('VALIDATION_ERROR', 'Nama, email, dan pesan wajib diisi.', 400);
   }
 
+  if (name.length > 120 || email.length > 180 || message.length > 2000) {
+    return jsonError(
+      'VALIDATION_ERROR',
+      'Panjang nama (maks 120), email (maks 180), atau pesan (maks 2000) melebihi batas.',
+      400
+    );
+  }
+
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return jsonError('VALIDATION_ERROR', 'Format email tidak valid.', 400);
   }
 
   if (env.TURNSTILE_SECRET_KEY) {
-    const ip = request.headers.get('cf-connecting-ip');
+    const ip = getClientIp(request);
     const verification = await verifyTurnstileToken(turnstileToken, env.TURNSTILE_SECRET_KEY, ip);
     if (!verification.success) {
       return jsonError('TURNSTILE_FAILED', 'Verifikasi anti-spam gagal. Silakan coba lagi.', 400);
@@ -49,6 +58,13 @@ export const POST: APIRoute = async ({ request }) => {
       VALUES (${name}, ${email}, ${message})
       RETURNING id, created_at
     `;
+
+    await notifyNewContactMessage(env, {
+      id: Number(inserted[0].id),
+      name,
+      email,
+      message,
+    });
 
     return jsonOk({ data: inserted[0], message: 'Pesan berhasil dikirim.' }, 201);
   } catch {

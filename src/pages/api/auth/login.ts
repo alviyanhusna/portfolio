@@ -5,7 +5,8 @@ import {
   verifyPassword,
 } from '../../../lib/auth';
 import { getEnv } from '../../../lib/env';
-import { jsonError, jsonOk } from '../../../lib/http';
+import { getClientIp, jsonError, jsonOk } from '../../../lib/http';
+import { verifyTurnstileToken } from '../../../lib/turnstile';
 
 export const POST: APIRoute = async ({ request }) => {
   const env = getEnv();
@@ -23,6 +24,21 @@ export const POST: APIRoute = async ({ request }) => {
     body = (await request.json()) as Record<string, unknown>;
   } catch {
     return jsonError('INVALID_JSON', 'Payload JSON tidak valid.', 400);
+  }
+
+  if (env.TURNSTILE_SECRET_KEY) {
+    const turnstileToken =
+      typeof body['cf-turnstile-response'] === 'string'
+        ? body['cf-turnstile-response'].trim()
+        : '';
+    const verification = await verifyTurnstileToken(
+      turnstileToken,
+      env.TURNSTILE_SECRET_KEY,
+      getClientIp(request)
+    );
+    if (!verification.success) {
+      return jsonError('TURNSTILE_FAILED', 'Verifikasi anti-bot gagal. Silakan coba lagi.', 400);
+    }
   }
 
   const password = typeof body.password === 'string' ? body.password : '';

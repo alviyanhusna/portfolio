@@ -1,0 +1,128 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { optimizeCloudinaryUrl } from '../../lib/cloudinary';
+import { getDb, type ProjectRow } from '../../lib/db';
+import { getEnv } from '../../lib/env';
+import { isValidSlug } from '../../lib/http';
+
+const env = getEnv();
+const slug = Astro.params.slug?.trim() || '';
+
+let project: ProjectRow | null = null;
+
+if (isValidSlug(slug) && env.DATABASE_URL) {
+  try {
+    const sql = getDb(env.DATABASE_URL);
+    const rows = await sql`
+      SELECT id, slug, title, summary, tech_stack, repo_url, live_url, cover_url, cover_public_id, is_published, sort_order, created_at, updated_at
+      FROM projects
+      WHERE slug = ${slug} AND is_published = TRUE
+      LIMIT 1
+    `;
+    if (rows.length > 0) {
+      project = rows[0] as ProjectRow;
+    }
+  } catch {
+    project = null;
+  }
+}
+
+if (!project) {
+  Astro.response.status = 404;
+  Astro.response.headers.set('Cache-Control', 'no-store');
+} else {
+  Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+}
+
+const coverOptimized = project
+  ? optimizeCloudinaryUrl(project.cover_url, 1200) || project.cover_url
+  : null;
+
+const updatedFormatted = project
+  ? (() => {
+      try {
+        return new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
+          new Date(project.updated_at)
+        );
+      } catch {
+        return project.updated_at;
+      }
+    })()
+  : '';
+
+const paragraphs = project
+  ? project.summary
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+  : [];
+---
+
+{!project ? (
+  <BaseLayout
+    title="Proyek Tidak Ditemukan — Alviyan Dhafin Husna"
+    description="Proyek yang Anda cari tidak ditemukan."
+    path={`/proyek/${slug}`}
+    noindex={true}
+  >
+    <section class="hero" style="padding: 4rem 0;">
+      <span class="badge">404 &bull; Proyek Tidak Ditemukan</span>
+      <h1>Proyek Tidak Ditemukan</h1>
+      <p class="lead">
+        Proyek yang Anda cari tidak tersedia atau belum dipublikasikan.
+      </p>
+      <div class="btn-group">
+        <a class="btn btn-primary" href="/#proyek">Lihat Semua Proyek</a>
+      </div>
+    </section>
+  </BaseLayout>
+) : (
+  <BaseLayout
+    title={`${project.title} — Alviyan Dhafin Husna`}
+    description={project.summary}
+    path={`/proyek/${project.slug}`}
+    image={coverOptimized || undefined}
+  >
+    <article class="project-detail">
+      <a class="breadcrumb" href="/#proyek">&larr; Kembali ke Proyek</a>
+      <h1>{project.title}</h1>
+      <p class="detail-meta">Diperbarui pada {updatedFormatted}</p>
+
+      {project.tech_stack && project.tech_stack.length > 0 && (
+        <div class="tags">
+          {project.tech_stack.map((tech) => (
+            <span class="tag">{tech}</span>
+          ))}
+        </div>
+      )}
+
+      {coverOptimized && (
+        <img
+          class="detail-cover"
+          src={coverOptimized}
+          alt={project.title}
+          decoding="async"
+        />
+      )}
+
+      <div class="detail-body">
+        {paragraphs.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+
+      <div class="btn-group">
+        {project.live_url && (
+          <a class="btn btn-primary" href={project.live_url} target="_blank" rel="noopener noreferrer">
+            Live Demo &nearr;
+          </a>
+        )}
+        {project.repo_url && (
+          <a class="btn btn-secondary" href={project.repo_url} target="_blank" rel="noopener noreferrer">
+            Repositori &nearr;
+          </a>
+        )}
+      </div>
+    </article>
+  </BaseLayout>
+)}

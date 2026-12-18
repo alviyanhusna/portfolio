@@ -25,3 +25,57 @@ export async function generateCloudinarySignature(
   const hashArray = Array.from(new Uint8Array(hashBuffer));
   return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 }
+
+export function optimizeCloudinaryUrl(
+  url: string | null | undefined,
+  width = 800
+): string | null {
+  if (!url) return null;
+  if (
+    url.startsWith('https://res.cloudinary.com/') &&
+    url.includes('/image/upload/') &&
+    !url.includes('/image/upload/f_auto')
+  ) {
+    return url.replace('/image/upload/', `/image/upload/f_auto,q_auto,w_${width},c_limit/`);
+  }
+  return url;
+}
+
+export async function deleteCloudinaryAsset(
+  publicId: string,
+  credentials: { cloudName: string; apiKey: string; apiSecret: string },
+  resourceType: 'image' | 'raw' = 'image'
+): Promise<boolean> {
+  if (!publicId || !credentials.cloudName || !credentials.apiKey || !credentials.apiSecret) {
+    return false;
+  }
+
+  try {
+    const timestamp = Math.floor(Date.now() / 1000);
+    const signature = await generateCloudinarySignature(
+      { public_id: publicId, timestamp },
+      credentials.apiSecret
+    );
+
+    const body = new URLSearchParams({
+      public_id: publicId,
+      timestamp: String(timestamp),
+      api_key: credentials.apiKey,
+      signature,
+    });
+
+    const response = await fetch(
+      `https://api.cloudinary.com/v1_1/${credentials.cloudName}/${resourceType}/destroy`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: body.toString(),
+        signal: AbortSignal.timeout(5000),
+      }
+    );
+
+    return response.ok;
+  } catch {
+    return false;
+  }
+}

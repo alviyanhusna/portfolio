@@ -7,6 +7,7 @@ interface Props {
   description?: string;
   path?: string;
   noindex?: boolean;
+  image?: string;
 }
 
 const env = getEnv();
@@ -15,9 +16,30 @@ const {
   description = 'Personal software developer portfolio of Alviyan Dhafin Husna — full-stack web applications, PostgreSQL systems, and developer tools.',
   path = '/',
   noindex = false,
+  image,
 } = Astro.props;
 
 const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
+const siteOrigin = new URL(env.PUBLIC_SITE_URL).origin;
+const jsonLd = !noindex
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        {
+          '@type': 'Person',
+          name: 'Alviyan Dhafin Husna',
+          url: siteOrigin,
+          jobTitle: 'Software Developer',
+          sameAs: ['https://github.com/alviyanhusna'],
+        },
+        {
+          '@type': 'WebSite',
+          name: 'Alviyan Dhafin Husna — Portofolio',
+          url: siteOrigin,
+        },
+      ],
+    }
+  : null;
 ---
 
 <!doctype html>
@@ -28,21 +50,41 @@ const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
     <title>{title}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#0b0f17" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
 
     <meta property="og:type" content="website" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
+    {image && <meta property="og:image" content={image} />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
+    {image && <meta name="twitter:image" content={image} />}
+
+    {jsonLd && (
+      <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
+    )}
   </head>
   <body>
     <header class="site-header">
       <div class="container nav-bar">
         <a class="brand" href="/">Alviyan Dhafin Husna</a>
-        <nav class="nav-links">
+        <button
+          id="mobile-nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-nav"
+          aria-label="Toggle navigasi"
+        >
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+          </svg>
+        </button>
+        <nav id="site-nav" class="nav-links">
           <a href="/#tentang">Tentang</a>
           <a href="/#keahlian">Keahlian</a>
           <a href="/#proyek">Proyek</a>
@@ -64,5 +106,23 @@ const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
         </a>
       </div>
     </footer>
+
+    <script is:inline>
+      const navToggle = document.getElementById('mobile-nav-toggle');
+      const siteNav = document.getElementById('site-nav');
+
+      navToggle?.addEventListener('click', () => {
+        if (!siteNav) return;
+        const isOpen = siteNav.classList.toggle('is-open');
+        navToggle.setAttribute('aria-expanded', String(isOpen));
+      });
+
+      siteNav?.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+          siteNav.classList.remove('is-open');
+          navToggle?.setAttribute('aria-expanded', 'false');
+        });
+      });
+    </script>
   </body>
 </html>

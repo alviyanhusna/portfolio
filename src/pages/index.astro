@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { getDb, type ProjectRow } from '../lib/db';
 import { getEnv } from '../lib/env';
 
@@ -24,6 +25,16 @@ if (env.DATABASE_URL) {
     dbStatus = 'error';
   }
 }
+
+if (dbStatus === 'error') {
+  Astro.response.headers.set('Cache-Control', 'no-store');
+} else {
+  Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+}
+
+const allTechTags = Array.from(
+  new Set(projects.flatMap((project) => project.tech_stack || []))
+).sort((a, b) => a.localeCompare(b));
 
 const skillGroups = [
   {
@@ -109,36 +120,61 @@ const skillGroups = [
     )}
 
     {projects.length > 0 && (
-      <div class="grid">
-        {projects.map((project) => (
-          <article class="card">
-            {project.cover_url && (
-              <img class="cover" src={project.cover_url} alt={project.title} loading="lazy" />
-            )}
-            <h3>{project.title}</h3>
-            <p>{project.summary}</p>
-            {project.tech_stack && project.tech_stack.length > 0 && (
-              <div class="tags">
-                {project.tech_stack.map((tech) => (
-                  <span class="tag">{tech}</span>
-                ))}
+      <>
+        {allTechTags.length > 0 && (
+          <div class="filter-bar" role="group" aria-label="Filter proyek berdasarkan teknologi">
+            <button class="filter-pill is-active" type="button" data-filter="all" aria-pressed="true">
+              Semua
+            </button>
+            {allTechTags.map((tag) => (
+              <button class="filter-pill" type="button" data-filter={tag} aria-pressed="false">
+                {tag}
+              </button>
+            ))}
+          </div>
+        )}
+        <div class="grid">
+          {projects.map((project) => (
+            <article class="card project-card" data-tech={JSON.stringify(project.tech_stack || [])}>
+              {project.cover_url && (
+                <img
+                  class="cover"
+                  src={optimizeCloudinaryUrl(project.cover_url, 800) || project.cover_url}
+                  alt={project.title}
+                  loading="lazy"
+                  decoding="async"
+                />
+              )}
+              <h3>
+                <a href={`/proyek/${project.slug}`}>{project.title}</a>
+              </h3>
+              <p>{project.summary}</p>
+              {project.tech_stack && project.tech_stack.length > 0 && (
+                <div class="tags">
+                  {project.tech_stack.map((tech) => (
+                    <span class="tag">{tech}</span>
+                  ))}
+                </div>
+              )}
+              <div class="btn-group card-actions">
+                <a class="btn btn-secondary" href={`/proyek/${project.slug}`}>
+                  Detail
+                </a>
+                {project.live_url && (
+                  <a class="btn btn-secondary" href={project.live_url} target="_blank" rel="noopener noreferrer">
+                    Live Demo
+                  </a>
+                )}
+                {project.repo_url && (
+                  <a class="btn btn-secondary" href={project.repo_url} target="_blank" rel="noopener noreferrer">
+                    Repositori
+                  </a>
+                )}
               </div>
-            )}
-            <div class="btn-group">
-              {project.live_url && (
-                <a class="btn btn-secondary" href={project.live_url} target="_blank" rel="noopener noreferrer">
-                  Live Demo
-                </a>
-              )}
-              {project.repo_url && (
-                <a class="btn btn-secondary" href={project.repo_url} target="_blank" rel="noopener noreferrer">
-                  Repositori
-                </a>
-              )}
-            </div>
-          </article>
-        ))}
-      </div>
+            </article>
+          ))}
+        </div>
+      </>
     )}
   </section>
 
@@ -156,7 +192,7 @@ const skillGroups = [
         </div>
         <div class="field">
           <label for="contact-message">Pesan</label>
-          <textarea id="contact-message" name="message" rows="4" required placeholder="Ceritakan kebutuhan proyek atau kolaborasi Anda..."></textarea>
+          <textarea id="contact-message" name="message" rows="4" required maxlength="2000" placeholder="Ceritakan kebutuhan proyek atau kolaborasi Anda..."></textarea>
         </div>
 
         {env.TURNSTILE_SITE_KEY && (
@@ -176,12 +212,42 @@ const skillGroups = [
   )}
 
   <script is:inline>
+    const filterButtons = document.querySelectorAll('.filter-pill');
+    const projectCards = document.querySelectorAll('.project-card');
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const selected = btn.getAttribute('data-filter') || 'all';
+        filterButtons.forEach((other) => {
+          const active = other === btn;
+          other.classList.toggle('is-active', active);
+          other.setAttribute('aria-pressed', String(active));
+        });
+
+        projectCards.forEach((card) => {
+          if (selected === 'all') {
+            card.hidden = false;
+            return;
+          }
+          try {
+            const techList = JSON.parse(card.getAttribute('data-tech') || '[]');
+            card.hidden = !Array.isArray(techList) || !techList.includes(selected);
+          } catch {
+            card.hidden = false;
+          }
+        });
+      });
+    });
+
     const form = document.getElementById('contact-form');
     const feedback = document.getElementById('contact-feedback');
 
     form?.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (!feedback) return;
+
+      const submitBtn = form.querySelector('button[type="submit"]');
+      if (submitBtn) submitBtn.disabled = true;
 
       feedback.textContent = 'Mengirim pesan...';
       feedback.style.color = 'var(--text-muted)';
@@ -212,6 +278,11 @@ const skillGroups = [
       } catch {
         feedback.textContent = 'Terjadi kesalahan jaringan.';
         feedback.style.color = 'var(--danger)';
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+        if (window.turnstile && typeof window.turnstile.reset === 'function') {
+          window.turnstile.reset();
+        }
       }
     });
   </script>
