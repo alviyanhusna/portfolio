@@ -24,48 +24,87 @@ if (env.DATABASE_URL) {
     dbStatus = 'error';
   }
 }
+
+const skillGroups = [
+  {
+    title: 'Frontend & Web',
+    items: ['Astro', 'TypeScript', 'JavaScript', 'HTML5', 'CSS3'],
+  },
+  {
+    title: 'Backend & Database',
+    items: ['Node.js', 'PHP', 'Python', 'PostgreSQL', 'REST API'],
+  },
+  {
+    title: 'DevOps & Cloud',
+    items: ['Docker', 'Git', 'Vercel', 'Cloudflare', 'Neon', 'Cloudinary'],
+  },
+];
 ---
 
 <BaseLayout
-  title="Portofolio — Developer & Software Engineer"
-  description="Portofolio proyek web modern berbasis Astro, Cloudflare Workers, Neon PostgreSQL, dan Cloudinary."
+  title="Alviyan Dhafin Husna — Software Developer"
+  description="Personal software developer portfolio of Alviyan Dhafin Husna — full-stack web applications, PostgreSQL systems, and developer tools."
   path="/"
 >
   <section class="hero">
-    <span class="badge">Siap Produksi &bull; Biaya Rp0 Selamanya</span>
-    <h1>Membangun Produk Web Cepat, Aman, &amp; Terukur.</h1>
+    <span class="badge">Software Developer &bull; Full-Stack Web</span>
+    <h1>Alviyan Dhafin Husna</h1>
     <p class="lead">
-      Starter kit portofolio modern berbasis Astro + Cloudflare Workers, Neon PostgreSQL
-      serverless, Cloudinary signed upload, dan proteksi anti-spam Cloudflare Turnstile.
+      Membangun aplikasi web modern, sistem backend berbasis PostgreSQL, dan alat otomasi
+      developer yang cepat, aman, serta mudah dirawat.
     </p>
     <div class="btn-group">
       <a class="btn btn-primary" href="#proyek">Lihat Proyek</a>
       <a class="btn btn-secondary" href="#kontak">Hubungi Saya</a>
+      <a class="btn btn-secondary" href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
+        GitHub &nearr;
+      </a>
+    </div>
+  </section>
+
+  <section id="tentang">
+    <h2>Tentang Saya</h2>
+    <div class="about-box">
+      <p>
+        Saya adalah seorang software developer yang berfokus pada pengembangan aplikasi web
+        full-stack, perancangan skema dan optimasi query PostgreSQL, serta pengelolaan
+        lingkungan pengembangan berbasis Docker.
+      </p>
+      <p>
+        Saya senang merancang sistem yang rapi, ringan, dan terstruktur—mulai dari arsitektur
+        backend dan API hingga antarmuka web yang responsif dan ramah pengguna.
+      </p>
+    </div>
+  </section>
+
+  <section id="keahlian">
+    <h2>Keahlian &amp; Teknologi</h2>
+    <div class="skills-grid">
+      {skillGroups.map((group) => (
+        <article class="card">
+          <h3>{group.title}</h3>
+          <div class="tags">
+            {group.items.map((item) => (
+              <span class="tag">{item}</span>
+            ))}
+          </div>
+        </article>
+      ))}
     </div>
   </section>
 
   <section id="proyek">
     <h2>Proyek Pilihan</h2>
 
-    {dbStatus === 'unconfigured' && (
-      <div class="alert alert-warning">
-        <strong>Database belum dihubungkan:</strong> Isi <code>DATABASE_URL</code> di file{' '}
-        <code>.dev.vars</code> (lokal) atau Cloudflare Dashboard, lalu jalankan{' '}
-        <code>migrations/0001_init.sql</code> di Neon untuk menampilkan proyek dari PostgreSQL.
-      </div>
-    )}
-
     {dbStatus === 'error' && (
       <div class="alert alert-error">
-        <strong>Koneksi database gagal:</strong> Pastikan <code>DATABASE_URL</code> valid dan tabel{' '}
-        <code>projects</code> sudah dibuat.
+        Gagal memuat daftar proyek saat ini. Silakan coba lagi beberapa saat lagi.
       </div>
     )}
 
     {dbStatus === 'connected' && projects.length === 0 && (
       <div class="alert">
-        Belum ada proyek terpublikasi. Tambahkan proyek pertama melalui halaman{' '}
-        <a href="/admin">Admin</a>.
+        Belum ada proyek terpublikasi.
       </div>
     )}
 
@@ -120,14 +159,10 @@ if (env.DATABASE_URL) {
           <textarea id="contact-message" name="message" rows="4" required placeholder="Ceritakan kebutuhan proyek atau kolaborasi Anda..."></textarea>
         </div>
 
-        {env.TURNSTILE_SITE_KEY ? (
+        {env.TURNSTILE_SITE_KEY && (
           <div class="field">
             <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY}></div>
           </div>
-        ) : (
-          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 1rem;">
-            Mode dev: Turnstile belum dikonfigurasi (<code>TURNSTILE_SITE_KEY</code> kosong).
-          </p>
         )}
 
         <button class="btn btn-primary" type="submit">Kirim Pesan</button>

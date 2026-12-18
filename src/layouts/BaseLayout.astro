@@ -11,8 +11,8 @@ interface Props {
 
 const env = getEnv();
 const {
-  title = 'Portofolio Modern — Full-Stack Developer',
-  description = 'Portofolio proyek web modern, arsitektur serverless, dan studi kasus rekayasa perangkat lunak.',
+  title = 'Alviyan Dhafin Husna — Software Developer',
+  description = 'Personal software developer portfolio of Alviyan Dhafin Husna — full-stack web applications, PostgreSQL systems, and developer tools.',
   path = '/',
   noindex = false,
 } = Astro.props;
@@ -41,11 +41,13 @@ const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
   <body>
     <header class="site-header">
       <div class="container nav-bar">
-        <a class="brand" href="/">Portofolio</a>
+        <a class="brand" href="/">Alviyan Dhafin Husna</a>
         <nav class="nav-links">
+          <a href="/#tentang">Tentang</a>
+          <a href="/#keahlian">Keahlian</a>
           <a href="/#proyek">Proyek</a>
           <a href="/#kontak">Kontak</a>
-          <a href="/admin">Admin</a>
+          <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">GitHub</a>
         </nav>
       </div>
     </header>
@@ -55,8 +57,11 @@ const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
     </main>
 
     <footer class="site-footer">
-      <div class="container">
-        <span>Dibangun dengan Astro + Cloudflare Workers + Neon PostgreSQL + Cloudinary.</span>
+      <div class="container footer-inner">
+        <span>&copy; 2026 Alviyan Dhafin Husna</span>
+        <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
+          github.com/alviyanhusna
+        </a>
       </div>
     </footer>
   </body>
