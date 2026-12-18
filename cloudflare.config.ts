@@ -2,7 +2,7 @@ import { bindings, defineConfig } from '@cloudflare/config';
 
 export default defineConfig(() => ({
   worker: {
-    name: 'portfolio-modern',
+    name: 'portfolio',
     compatibilityDate: '2026-10-26',
     compatibilityFlags: ['nodejs_compat'],
     entrypoint: '@astrojs/cloudflare/entrypoints/server',
