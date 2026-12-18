@@ -21,6 +21,11 @@ const {
 
 const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
 const siteOrigin = new URL(env.PUBLIC_SITE_URL).origin;
+const resolvedImage = image || new URL('/og-image.png', env.PUBLIC_SITE_URL).toString();
+const sameAsLinks = ['https://github.com/alviyanhusna'];
+if (env.PUBLIC_LINKEDIN_URL) {
+  sameAsLinks.push(env.PUBLIC_LINKEDIN_URL);
+}
 const jsonLd = !noindex
   ? {
       '@context': 'https://schema.org',
@@ -30,7 +35,7 @@ const jsonLd = !noindex
           name: 'Alviyan Dhafin Husna',
           url: siteOrigin,
           jobTitle: 'Software Developer',
-          sameAs: ['https://github.com/alviyanhusna'],
+          sameAs: sameAsLinks,
         },
         {
           '@type': 'WebSite',
@@ -58,11 +63,13 @@ const jsonLd = !noindex
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
-    {image && <meta property="og:image" content={image} />}
+    {(!noindex || image) && <meta property="og:image" content={resolvedImage} />}
+    {(!noindex || image) && !image && <meta property="og:image:width" content="1200" />}
+    {(!noindex || image) && !image && <meta property="og:image:height" content="630" />}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
-    {image && <meta name="twitter:image" content={image} />}
+    {(!noindex || image) && <meta name="twitter:image" content={resolvedImage} />}
 
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
@@ -101,9 +108,16 @@ const jsonLd = !noindex
     <footer class="site-footer">
       <div class="container footer-inner">
         <span>&copy; 2026 Alviyan Dhafin Husna</span>
-        <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
-          github.com/alviyanhusna
-        </a>
+        <div class="btn-group">
+          {env.PUBLIC_LINKEDIN_URL && (
+            <a href={env.PUBLIC_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+              LinkedIn
+            </a>
+          )}
+          <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
+            github.com/alviyanhusna
+          </a>
+        </div>
       </div>
     </footer>
 

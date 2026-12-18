@@ -67,6 +67,16 @@ const skillGroups = [
     <div class="btn-group">
       <a class="btn btn-primary" href="#proyek">Lihat Proyek</a>
       <a class="btn btn-secondary" href="#kontak">Hubungi Saya</a>
+      {env.PUBLIC_CV_URL && (
+        <a class="btn btn-secondary" href={env.PUBLIC_CV_URL} target="_blank" rel="noopener noreferrer">
+          Unduh CV (PDF) &nearr;
+        </a>
+      )}
+      {env.PUBLIC_LINKEDIN_URL && (
+        <a class="btn btn-secondary" href={env.PUBLIC_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+          LinkedIn &nearr;
+        </a>
+      )}
       <a class="btn btn-secondary" href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
         GitHub &nearr;
       </a>

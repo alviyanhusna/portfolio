@@ -11,6 +11,8 @@ export interface AppEnv {
   TELEGRAM_BOT_TOKEN: string;
   TELEGRAM_CHAT_ID: string;
   DISCORD_WEBHOOK_URL: string;
+  PUBLIC_LINKEDIN_URL: string;
+  PUBLIC_CV_URL: string;
 }
 
 function readVar(key: keyof AppEnv): string {
@@ -41,5 +43,7 @@ export function getEnv(): AppEnv {
     TELEGRAM_BOT_TOKEN: readVar('TELEGRAM_BOT_TOKEN'),
     TELEGRAM_CHAT_ID: readVar('TELEGRAM_CHAT_ID'),
     DISCORD_WEBHOOK_URL: readVar('DISCORD_WEBHOOK_URL'),
+    PUBLIC_LINKEDIN_URL: readVar('PUBLIC_LINKEDIN_URL'),
+    PUBLIC_CV_URL: readVar('PUBLIC_CV_URL'),
   };
 }
