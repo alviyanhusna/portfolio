@@ -1,5 +1,26 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import SpectralDrape from '../components/SpectralDrape.astro';
+import TechTag from '../components/TechTag.astro';
+import TechText from '../components/TechText.astro';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Code2,
+  Cpu,
+  Database,
+  ExternalLink,
+  FileDown,
+  Mail,
+  Maximize2,
+  Radar,
+  Send,
+  Server,
+  Sparkles,
+  Sticker,
+  User,
+  Wrench,
+} from 'lucide-astro';
 import { optimizeCloudinaryUrl } from '../lib/cloudinary';
 import { getDb, type ProjectRow } from '../lib/db';
 import { getEnv } from '../lib/env';
@@ -43,98 +64,164 @@ const skillGroups = [
   },
   {
     title: 'Backend & Database',
-    items: ['Node.js', 'PHP', 'Python', 'PostgreSQL', 'REST API'],
+    items: ['Node.js', 'PHP', 'Python', 'PostgreSQL'],
   },
   {
     title: 'DevOps & Cloud',
-    items: ['Docker', 'Git', 'Vercel', 'Cloudflare', 'Neon', 'Cloudinary'],
+    items: ['Docker', 'Vercel', 'Cloudflare', 'Nginx', 'Linux'],
+  },
+  {
+    title: 'Workflow & Tooling',
+    items: ['Git', 'REST API', 'Automation', 'AI Tooling'],
   },
 ];
+
+const services = [
+  {
+    no: '01',
+    title: 'Full-Stack Web Applications',
+    description:
+      'Modern SSR and responsive web apps built with Astro, TypeScript, and Node.js.',
+    points: ['Clean UI & SEO-ready architecture', 'Fast load times & maintainable codebase'],
+  },
+  {
+    no: '02',
+    title: 'Backend APIs & PostgreSQL',
+    description:
+      'Reliable REST APIs, relational schema design, and query or index optimization.',
+    points: ['High-performance SQL & indexing', 'Secure auth, validation & migrations'],
+  },
+  {
+    no: '03',
+    title: 'Admin Dashboards & Web Tools',
+    description:
+      'Centralized control panels, CRUD workflows, and browser-based developer utilities.',
+    points: ['Role-aware panels & media workflows', 'Lightweight client-side utilities'],
+  },
+  {
+    no: '04',
+    title: 'Docker, Cloud & Automation',
+    description:
+      'Containerized development setups and zero-bloat cloud deployments.',
+    points: ['Docker Compose & Linux workflows', 'Vercel, Cloudflare & Neon integration'],
+  },
+];
+
 ---
 
 <BaseLayout
-  title="Alviyan Dhafin Husna — Software Developer"
-  description="Personal software developer portfolio of Alviyan Dhafin Husna — full-stack web applications, PostgreSQL systems, and developer tools."
+  title="alvainds — Software Developer Portfolio & Personal Hub"
+  description="Portfolio of Alviyan Dhafin Husna (alvainds) — full-stack web applications, PostgreSQL systems, client-side web tools, and curated tech radar."
   path="/"
+  showProjectsNav={projects.length > 0}
 >
-  <section class="hero">
-    <span class="badge">Software Developer &bull; Full-Stack Web</span>
-    <h1>Alviyan Dhafin Husna</h1>
-    <p class="lead">
-      Membangun aplikasi web modern, sistem backend berbasis PostgreSQL, dan alat otomasi
-      developer yang cepat, aman, serta mudah dirawat.
-    </p>
-    <div class="btn-group">
-      <a class="btn btn-primary" href="#proyek">Lihat Proyek</a>
-      <a class="btn btn-secondary" href="#kontak">Hubungi Saya</a>
-      {env.PUBLIC_CV_URL && (
-        <a class="btn btn-secondary" href={env.PUBLIC_CV_URL} target="_blank" rel="noopener noreferrer">
-          Unduh CV (PDF) &nearr;
-        </a>
-      )}
-      {env.PUBLIC_LINKEDIN_URL && (
-        <a class="btn btn-secondary" href={env.PUBLIC_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-          LinkedIn &nearr;
-        </a>
-      )}
-      <a class="btn btn-secondary" href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
-        GitHub &nearr;
-      </a>
-    </div>
-  </section>
-
-  <section id="tentang">
-    <h2>Tentang Saya</h2>
-    <div class="about-box">
-      <p>
-        Saya adalah seorang software developer yang berfokus pada pengembangan aplikasi web
-        full-stack, perancangan skema dan optimasi query PostgreSQL, serta pengelolaan
-        lingkungan pengembangan berbasis Docker.
+  <section class="hub-hero" aria-label="Hub overview">
+    <SpectralDrape class="hero-spectral-drape" />
+    <div>
+      <span class="hero-eyebrow">
+        <Sparkles size={13} stroke-width={1.8} aria-hidden="true" />
+        Full-Stack Developer &middot; Systems &amp; Web Tools
+      </span>
+      <h1 class="hero-title-wrap">
+        <span class="sr-only">alvainds</span>
+        <TechText
+          text="alvainds"
+          fontWeight={700}
+          fontSize={80}
+          letterSpacing={-0.035}
+          align="left"
+          color="currentColor"
+          accentColor="currentColor"
+          intro="type"
+          introDuration={1.8}
+          reveal="letter"
+          selection={true}
+          labels={true}
+          guides={true}
+          draggable={true}
+          clickKick={true}
+          sweep={true}
+          class="hero-tech-text"
+          ariaHidden={true}
+        />
+      </h1>
+      <p class="hub-lead">
+        Alviyan Dhafin Husna &mdash; building fast, maintainable web applications and PostgreSQL
+        systems, with a separate corner for everyday browser utilities and curated tech notes.
       </p>
-      <p>
-        Saya senang merancang sistem yang rapi, ringan, dan terstruktur—mulai dari arsitektur
-        backend dan API hingga antarmuka web yang responsif dan ramah pengguna.
-      </p>
+      <div class="btn-group">
+        {projects.length > 0 ? (
+          <a class="btn btn-primary" href="#projects">
+            View Projects
+            <ArrowRight size={16} stroke-width={2} aria-hidden="true" />
+          </a>
+        ) : (
+          <a class="btn btn-primary" href="#contact">
+            Start a Conversation
+            <ArrowRight size={16} stroke-width={2} aria-hidden="true" />
+          </a>
+        )}
+        <a class="btn btn-secondary" href="#services">
+          Explore Services
+        </a>
+        <a class="btn btn-secondary" href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
+          GitHub
+          <ArrowUpRight size={15} stroke-width={1.8} aria-hidden="true" />
+        </a>
+        {env.PUBLIC_CV_URL && (
+          <a class="btn btn-secondary" href={env.PUBLIC_CV_URL} target="_blank" rel="noopener noreferrer">
+            <FileDown size={15} stroke-width={1.8} aria-hidden="true" />
+            Download CV
+          </a>
+        )}
+      </div>
+    </div>
+
+    <div class="stat-grid" aria-label="Hub module summary">
+      <div class="stat-card">
+        <span class="stat-label">Public Projects</span>
+        <span class="stat-value">{projects.length}</span>
+        <span class="stat-sub">Neon Database</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Web Tools</span>
+        <span class="stat-value">2 Live</span>
+        <span class="stat-sub"><a href="/tools">Open /tools</a></span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">News Radar</span>
+        <span class="stat-value">3 Topics</span>
+        <span class="stat-sub"><a href="/radar">Open /radar</a></span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Core Stack</span>
+        <span class="stat-value">12+ Tech</span>
+        <span class="stat-sub">Full-Stack &amp; DB</span>
+      </div>
     </div>
   </section>
 
-  <section id="keahlian">
-    <h2>Keahlian &amp; Teknologi</h2>
-    <div class="skills-grid">
-      {skillGroups.map((group) => (
-        <article class="card">
-          <h3>{group.title}</h3>
-          <div class="tags">
-            {group.items.map((item) => (
-              <span class="tag">{item}</span>
-            ))}
-          </div>
-        </article>
-      ))}
+  <section id="projects" class="section-block">
+    <div class="section-header">
+      <div>
+        <h2>Featured Projects</h2>
+        <p class="section-desc">
+          Web applications, backend systems, and utilities built and published.
+        </p>
+      </div>
+      {projects.length > 0 && (
+        <span id="project-count" class="section-meta">
+          Showing {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+        </span>
+      )}
     </div>
-  </section>
 
-  <section id="proyek">
-    <h2>Proyek Pilihan</h2>
-
-    {dbStatus === 'error' && (
-      <div class="alert alert-error">
-        Gagal memuat daftar proyek saat ini. Silakan coba lagi beberapa saat lagi.
-      </div>
-    )}
-
-    {dbStatus === 'connected' && projects.length === 0 && (
-      <div class="alert">
-        Belum ada proyek terpublikasi.
-      </div>
-    )}
-
-    {projects.length > 0 && (
+    {projects.length > 0 ? (
       <>
         {allTechTags.length > 0 && (
-          <div class="filter-bar" role="group" aria-label="Filter proyek berdasarkan teknologi">
+          <div class="filter-bar" role="group" aria-label="Filter projects by technology">
             <button class="filter-pill is-active" type="button" data-filter="all" aria-pressed="true">
-              Semua
+              All
             </button>
             {allTechTags.map((tag) => (
               <button class="filter-pill" type="button" data-filter={tag} aria-pressed="false">
@@ -143,77 +230,404 @@ const skillGroups = [
             ))}
           </div>
         )}
-        <div class="grid">
-          {projects.map((project) => (
-            <article class="card project-card" data-tech={JSON.stringify(project.tech_stack || [])}>
+
+        <div class="projects-grid">
+          {projects.map((project, idx) => (
+            <article
+              class="project-card"
+              data-tech={JSON.stringify(project.tech_stack || [])}
+            >
               {project.cover_url && (
-                <img
-                  class="cover"
-                  src={optimizeCloudinaryUrl(project.cover_url, 800) || project.cover_url}
-                  alt={project.title}
-                  loading="lazy"
-                  decoding="async"
-                />
-              )}
-              <h3>
-                <a href={`/proyek/${project.slug}`}>{project.title}</a>
-              </h3>
-              <p>{project.summary}</p>
-              {project.tech_stack && project.tech_stack.length > 0 && (
-                <div class="tags">
-                  {project.tech_stack.map((tech) => (
-                    <span class="tag">{tech}</span>
-                  ))}
-                </div>
-              )}
-              <div class="btn-group card-actions">
-                <a class="btn btn-secondary" href={`/proyek/${project.slug}`}>
-                  Detail
+                <a class="cover-wrap" href={`/projects/${project.slug}`} tabindex="-1" aria-hidden="true">
+                  <img
+                    class="cover"
+                    src={optimizeCloudinaryUrl(project.cover_url, 800) || project.cover_url}
+                    alt={project.title}
+                    width="800"
+                    height="450"
+                    loading={idx === 0 ? 'eager' : 'lazy'}
+                    fetchpriority={idx === 0 ? 'high' : undefined}
+                    decoding="async"
+                  />
                 </a>
-                {project.live_url && (
-                  <a class="btn btn-secondary" href={project.live_url} target="_blank" rel="noopener noreferrer">
-                    Live Demo
-                  </a>
+              )}
+              <div class="project-body">
+                <h3>
+                  <a href={`/projects/${project.slug}`}>{project.title}</a>
+                </h3>
+                <p>{project.summary}</p>
+                {project.tech_stack && project.tech_stack.length > 0 && (
+                  <div class="tags">
+                    {project.tech_stack.map((tech) => (
+                      <TechTag label={tech} />
+                    ))}
+                  </div>
                 )}
-                {project.repo_url && (
-                  <a class="btn btn-secondary" href={project.repo_url} target="_blank" rel="noopener noreferrer">
-                    Repositori
+                <div class="btn-group card-actions">
+                  <a class="btn btn-secondary btn-sm" href={`/projects/${project.slug}`}>
+                    Project Details
+                    <ArrowRight size={14} stroke-width={1.8} aria-hidden="true" />
                   </a>
-                )}
+                  {project.live_url && (
+                    <a class="btn btn-primary btn-sm" href={project.live_url} target="_blank" rel="noopener noreferrer">
+                      Live Demo
+                      <ExternalLink size={14} stroke-width={1.8} aria-hidden="true" />
+                    </a>
+                  )}
+                  {project.repo_url && (
+                    <a class="btn btn-secondary btn-sm" href={project.repo_url} target="_blank" rel="noopener noreferrer">
+                      Repository
+                      <Code2 size={14} stroke-width={1.8} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </div>
             </article>
           ))}
         </div>
+        <p id="projects-empty-filter" class="alert" hidden>
+          No projects match the selected technology.
+        </p>
       </>
+    ) : (
+      <div class="alert">
+        No published projects yet.
+      </div>
     )}
   </section>
 
-  <section id="kontak">
-    <h2>Kirim Pesan</h2>
-    <div class="form-card">
-      <form id="contact-form">
-        <div class="field">
-          <label for="contact-name">Nama</label>
-          <input id="contact-name" name="name" type="text" required maxlength="120" placeholder="Nama lengkap" />
-        </div>
-        <div class="field">
-          <label for="contact-email">Email</label>
-          <input id="contact-email" name="email" type="email" required maxlength="180" placeholder="nama@email.com" />
-        </div>
-        <div class="field">
-          <label for="contact-message">Pesan</label>
-          <textarea id="contact-message" name="message" rows="4" required maxlength="2000" placeholder="Ceritakan kebutuhan proyek atau kolaborasi Anda..."></textarea>
-        </div>
+  <section id="services" class="section-block">
+    <div class="section-header">
+      <div>
+        <h2>Services &amp; Capabilities</h2>
+        <p class="section-desc">
+          Core engineering work I take on&mdash;from architecture and database design to production deployment.
+        </p>
+      </div>
+      <span class="section-meta">01 &ndash; 04 + Custom</span>
+    </div>
 
-        {env.TURNSTILE_SITE_KEY && (
-          <div class="field">
-            <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY}></div>
+    <div class="services-grid">
+      {services.map((svc) => (
+        <article class="service-card">
+          <span class="service-no">{svc.no}</span>
+          <h3>{svc.title}</h3>
+          <p>{svc.description}</p>
+          <ul class="service-points">
+            {svc.points.map((point) => (
+              <li>{point}</li>
+            ))}
+          </ul>
+        </article>
+      ))}
+
+      <article class="service-card service-card-cta">
+        <span class="service-no">05 &middot; Custom</span>
+        <h3>Have a specific project in mind?</h3>
+        <p>
+          Share a brief overview of what you&apos;re building. We can start from an early idea or an
+          existing system that needs optimization.
+        </p>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="#contact">
+            Start a Conversation
+            <ArrowRight size={15} stroke-width={1.8} aria-hidden="true" />
+          </a>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <section id="tools" class="section-block">
+    <div class="section-header">
+      <div>
+        <h2>Web Tools &amp; Personal Hub</h2>
+        <p class="section-desc">
+          Lightweight client-side utilities and separate curated pages outside the main portfolio flow.
+        </p>
+      </div>
+      <div class="btn-group">
+        <a class="btn btn-secondary btn-sm" href="/tools">
+          All Tools
+          <ArrowRight size={14} stroke-width={1.8} aria-hidden="true" />
+        </a>
+      </div>
+    </div>
+
+    <div class="tools-grid">
+      <a class="tool-card tool-card-link" href="/tools/sticker-maker">
+        <div class="tool-card-top">
+          <span class="icon-box is-emerald">
+            <Sticker size={18} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <span class="status-chip is-live">Live &middot; Client-Side</span>
+        </div>
+        <h3>WA Sticker Studio</h3>
+        <p>Create WebP stickers and MP4 sound clips with crop, FPS, duration trim, border, and resolution controls.</p>
+      </a>
+
+      <a class="tool-card tool-card-link" href="/tools/media-resizer">
+        <div class="tool-card-top">
+          <span class="icon-box is-cyan">
+            <Maximize2 size={18} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <span class="status-chip is-live">Live &middot; Client-Side</span>
+        </div>
+        <h3>Media Resizer &amp; Converter</h3>
+        <p>Resize images and videos, reduce FPS, trim duration, add optional borders, and convert formats locally.</p>
+      </a>
+
+      <a class="tool-card tool-card-link" href="/tools">
+        <div class="tool-card-top">
+          <span class="icon-box">
+            <Wrench size={18} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <span class="status-chip">Directory</span>
+        </div>
+        <h3>Browse All Tools</h3>
+        <p>Dedicated workbench page for browser-based utilities powered by Canvas and FFmpeg WebAssembly.</p>
+      </a>
+
+      <a class="tool-card tool-card-link" href="/radar">
+        <div class="tool-card-top">
+          <span class="icon-box is-pink">
+            <Radar size={18} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <span class="status-chip">Separate Page</span>
+        </div>
+        <h3>News &amp; Update Radar</h3>
+        <p>Personal corner tracking anime &amp; gacha updates, AI &amp; LLM tooling, and GitHub notes.</p>
+      </a>
+    </div>
+  </section>
+
+  <section id="skills" class="section-block">
+    <div class="section-header">
+      <div>
+        <h2>Skills &amp; Tech Stack</h2>
+        <p class="section-desc">
+          Core technologies used to build web applications, APIs, databases, and automation.
+        </p>
+      </div>
+    </div>
+
+    <div class="skills-grid">
+      {skillGroups.map((group, idx) => (
+        <article class="skill-card">
+          <div class="skill-card-head">
+            <span class={`icon-box ${idx === 1 ? 'is-emerald' : idx === 2 ? 'is-cyan' : idx === 3 ? 'is-pink' : ''}`}>
+              {idx === 0 && <Code2 size={17} stroke-width={1.8} aria-hidden="true" />}
+              {idx === 1 && <Database size={17} stroke-width={1.8} aria-hidden="true" />}
+              {idx === 2 && <Server size={17} stroke-width={1.8} aria-hidden="true" />}
+              {idx === 3 && <Cpu size={17} stroke-width={1.8} aria-hidden="true" />}
+            </span>
+            <h3>{group.title}</h3>
           </div>
-        )}
+          <div class="tags">
+            {group.items.map((tech) => (
+              <TechTag label={tech} />
+            ))}
+          </div>
+        </article>
+      ))}
+    </div>
+  </section>
 
-        <button class="btn btn-primary" type="submit">Kirim Pesan</button>
-        <p id="contact-feedback" style="margin-top: 0.75rem; font-size: 0.9rem;"></p>
-      </form>
+  <section id="about" class="section-block">
+    <div class="section-header">
+      <div>
+        <h2>About</h2>
+        <p class="section-desc">
+          Background, engineering focus, and how this personal hub is built.
+        </p>
+      </div>
+      <span class="section-meta">Alviyan Dhafin Husna</span>
+    </div>
+
+    <div class="about-grid">
+      <article class="card about-card">
+        <div class="skill-card-head">
+          <span class="icon-box">
+            <User size={17} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <h3>Full-Stack Developer &amp; Systems Builder</h3>
+        </div>
+        <p>
+          I&apos;m Alviyan Dhafin Husna (alvainds), a software developer focused on building modern
+          full-stack web applications, designing and optimizing PostgreSQL databases, and maintaining
+          Dockerized development environments.
+        </p>
+        <p>
+          This hub brings together my published projects, lightweight browser utilities, and curated
+          engineering notes—built with Astro SSR, Neon PostgreSQL, and zero-bloat vanilla CSS.
+        </p>
+        <div class="btn-group card-actions">
+          <a class="btn btn-primary" href="#contact">
+            Contact Me
+            <ArrowRight size={15} stroke-width={1.8} aria-hidden="true" />
+          </a>
+          {env.PUBLIC_CV_URL && (
+            <a class="btn btn-secondary" href={env.PUBLIC_CV_URL} target="_blank" rel="noopener noreferrer">
+              <FileDown size={15} stroke-width={1.8} aria-hidden="true" />
+              Download CV
+            </a>
+          )}
+          {env.PUBLIC_LINKEDIN_URL && (
+            <a class="btn btn-secondary" href={env.PUBLIC_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+              LinkedIn
+              <ArrowUpRight size={15} stroke-width={1.8} aria-hidden="true" />
+            </a>
+          )}
+        </div>
+      </article>
+
+      <article class="card about-card">
+        <dl class="facts-list">
+          <div class="facts-row">
+            <dt>Role</dt>
+            <dd>Full-Stack Software Developer</dd>
+          </div>
+          <div class="facts-row">
+            <dt>Location</dt>
+            <dd>Indonesia</dd>
+          </div>
+          <div class="facts-row">
+            <dt>Availability</dt>
+            <dd>Open for Selected Projects</dd>
+          </div>
+        </dl>
+        <ul class="about-list">
+          <li class="about-list-item">
+            <span class="about-list-label">Core Focus</span>
+            <p class="about-list-value">
+              Full-stack web applications, REST APIs, and PostgreSQL query &amp; schema optimization.
+            </p>
+          </li>
+          <li class="about-list-item">
+            <span class="about-list-label">Daily Stack</span>
+            <p class="about-list-value">
+              Astro, TypeScript, Node.js, PHP, Python, PostgreSQL, and Docker.
+            </p>
+          </li>
+          <li class="about-list-item">
+            <span class="about-list-label">Philosophy</span>
+            <p class="about-list-value">
+              Fast, maintainable, zero-bloat systems with clean architecture and reliable tooling.
+            </p>
+          </li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <section id="contact" class="section-block">
+    <div class="section-header">
+      <div>
+        <h2>Contact</h2>
+        <p class="section-desc">
+          Have a project idea, collaboration inquiry, or question? Send a message directly.
+        </p>
+      </div>
+      <span class="section-meta">Direct Message</span>
+    </div>
+
+    <div class="contact-grid">
+      <article class="card contact-info">
+        <span class="availability-pill">
+          <span class="availability-dot" aria-hidden="true"></span>
+          Available for selected projects
+        </span>
+        <div class="skill-card-head">
+          <span class="icon-box is-cyan">
+            <Mail size={17} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <h3>Let&apos;s Connect</h3>
+        </div>
+        <p>
+          Open to discussing web development projects, backend &amp; database optimization, or
+          developer tooling collaborations. Messages submitted here go directly to my inbox.
+        </p>
+        <dl class="facts-list">
+          <div class="facts-row">
+            <dt>Base</dt>
+            <dd>Indonesia (UTC+7)</dd>
+          </div>
+          <div class="facts-row">
+            <dt>Response</dt>
+            <dd>Usually within 1&ndash;2 business days</dd>
+          </div>
+        </dl>
+        <div class="btn-group card-actions">
+          <a class="btn btn-secondary" href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
+            GitHub
+            <ArrowUpRight size={15} stroke-width={1.8} aria-hidden="true" />
+          </a>
+          {env.PUBLIC_LINKEDIN_URL && (
+            <a class="btn btn-secondary" href={env.PUBLIC_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+              LinkedIn
+              <ArrowUpRight size={15} stroke-width={1.8} aria-hidden="true" />
+            </a>
+          )}
+          {env.PUBLIC_CV_URL && (
+            <a class="btn btn-secondary" href={env.PUBLIC_CV_URL} target="_blank" rel="noopener noreferrer">
+              <FileDown size={15} stroke-width={1.8} aria-hidden="true" />
+              CV
+            </a>
+          )}
+        </div>
+      </article>
+
+      <div class="form-card">
+        <form id="contact-form">
+          <div class="field">
+            <label for="contact-name">Name</label>
+            <input
+              id="contact-name"
+              name="name"
+              type="text"
+              required
+              maxlength="120"
+              autocomplete="name"
+              placeholder="Your full name"
+            />
+          </div>
+          <div class="field">
+            <label for="contact-email">Email</label>
+            <input
+              id="contact-email"
+              name="email"
+              type="email"
+              required
+              maxlength="180"
+              autocomplete="email"
+              placeholder="you@example.com"
+            />
+          </div>
+          <div class="field">
+            <label for="contact-message">Message</label>
+            <textarea
+              id="contact-message"
+              name="message"
+              rows="4"
+              required
+              maxlength="2000"
+              placeholder="Tell me about your project, idea, or question..."
+            ></textarea>
+          </div>
+
+          {env.TURNSTILE_SITE_KEY && (
+            <div class="field">
+              <div class="cf-turnstile" data-sitekey={env.TURNSTILE_SITE_KEY} data-theme="auto"></div>
+            </div>
+          )}
+
+          <button class="btn btn-primary" type="submit">
+            Send Message
+            <Send size={15} stroke-width={1.8} aria-hidden="true" />
+          </button>
+          <p id="contact-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </div>
     </div>
   </section>
 
@@ -221,48 +635,70 @@ const skillGroups = [
     <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
   )}
 
-  <script is:inline>
-    const filterButtons = document.querySelectorAll('.filter-pill');
-    const projectCards = document.querySelectorAll('.project-card');
+  {projects.length > 0 && (
+    <script is:inline>
+      const filterButtons = document.querySelectorAll('.filter-pill');
+      const projectCards = document.querySelectorAll('.project-card');
+      const projectCount = document.getElementById('project-count');
+      const emptyFilterMsg = document.getElementById('projects-empty-filter');
 
-    filterButtons.forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const selected = btn.getAttribute('data-filter') || 'all';
-        filterButtons.forEach((other) => {
-          const active = other === btn;
-          other.classList.toggle('is-active', active);
-          other.setAttribute('aria-pressed', String(active));
-        });
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const selected = btn.getAttribute('data-filter') || 'all';
+          filterButtons.forEach((other) => {
+            const active = other === btn;
+            other.classList.toggle('is-active', active);
+            other.setAttribute('aria-pressed', String(active));
+          });
 
-        projectCards.forEach((card) => {
-          if (selected === 'all') {
-            card.hidden = false;
-            return;
+          let visibleCount = 0;
+          projectCards.forEach((card) => {
+            if (selected === 'all') {
+              card.hidden = false;
+              visibleCount += 1;
+              return;
+            }
+            try {
+              const techList = JSON.parse(card.getAttribute('data-tech') || '[]');
+              const show = Array.isArray(techList) && techList.includes(selected);
+              card.hidden = !show;
+              if (show) visibleCount += 1;
+            } catch {
+              card.hidden = false;
+              visibleCount += 1;
+            }
+          });
+
+          if (projectCount) {
+            projectCount.textContent = `Showing ${visibleCount} ${visibleCount === 1 ? 'project' : 'projects'}`;
           }
-          try {
-            const techList = JSON.parse(card.getAttribute('data-tech') || '[]');
-            card.hidden = !Array.isArray(techList) || !techList.includes(selected);
-          } catch {
-            card.hidden = false;
+          if (emptyFilterMsg) {
+            emptyFilterMsg.hidden = visibleCount > 0;
           }
         });
       });
-    });
+    </script>
+  )}
 
-    const form = document.getElementById('contact-form');
-    const feedback = document.getElementById('contact-feedback');
+  <script is:inline>
+    const contactForm = document.getElementById('contact-form');
+    const contactFeedback = document.getElementById('contact-feedback');
 
-    form?.addEventListener('submit', async (event) => {
+    contactForm?.addEventListener('submit', async (event) => {
       event.preventDefault();
-      if (!feedback) return;
+      if (!contactFeedback) return;
 
-      const submitBtn = form.querySelector('button[type="submit"]');
-      if (submitBtn) submitBtn.disabled = true;
+      const submitBtn = contactForm.querySelector('button[type="submit"]');
+      const defaultSubmitHtml = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Sending...';
+      }
 
-      feedback.textContent = 'Mengirim pesan...';
-      feedback.style.color = 'var(--text-muted)';
+      contactFeedback.textContent = 'Sending message...';
+      contactFeedback.className = 'form-feedback';
 
-      const formData = new FormData(form);
+      const formData = new FormData(contactForm);
       const payload = {
         name: formData.get('name'),
         email: formData.get('email'),
@@ -278,18 +714,21 @@ const skillGroups = [
         });
         const data = await res.json();
         if (!res.ok) {
-          feedback.textContent = data.message || 'Gagal mengirim pesan.';
-          feedback.style.color = 'var(--danger)';
+          contactFeedback.textContent = data.message || 'Failed to send message.';
+          contactFeedback.className = 'form-feedback is-error';
           return;
         }
-        feedback.textContent = data.message || 'Pesan berhasil dikirim!';
-        feedback.style.color = 'var(--success)';
-        form.reset();
+        contactFeedback.textContent = data.message || 'Message sent successfully.';
+        contactFeedback.className = 'form-feedback is-success';
+        contactForm.reset();
       } catch {
-        feedback.textContent = 'Terjadi kesalahan jaringan.';
-        feedback.style.color = 'var(--danger)';
+        contactFeedback.textContent = 'Network error. Please try again.';
+        contactFeedback.className = 'form-feedback is-error';
       } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        if (submitBtn) {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = defaultSubmitHtml;
+        }
         if (window.turnstile && typeof window.turnstile.reset === 'function') {
           window.turnstile.reset();
         }

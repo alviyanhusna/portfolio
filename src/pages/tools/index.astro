@@ -1,0 +1,91 @@
+---
+import { ArrowLeft, ArrowRight, Maximize2, ShieldCheck, Sticker } from 'lucide-astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Web Tools — alvainds"
+  description="Client-side web utilities: WhatsApp Sticker & Sound Clip Studio, plus Image & Video Resizer/Converter running directly in your browser."
+  path="/tools"
+  showPreloader={false}
+>
+  <section class="tools-page-header">
+    <a class="back-link" href="/">
+      <ArrowLeft size={15} stroke-width={1.8} aria-hidden="true" />
+      Back to Hub
+    </a>
+    <h1>Web Tools</h1>
+    <p class="hub-lead">
+      Browser-based media utilities built for speed and privacy. Images and videos are processed
+      locally on your device using HTML5 Canvas and FFmpeg WebAssembly.
+    </p>
+  </section>
+
+  <section class="section-block" aria-label="Available web tools">
+    <div class="tools-hub-grid">
+      <a class="tool-card tool-card-link" href="/tools/sticker-maker">
+        <div class="tool-card-top">
+          <span class="icon-box is-emerald">
+            <Sticker size={20} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <span class="status-chip is-live">Live &middot; Client-Side</span>
+        </div>
+        <h2>WA Sticker Studio</h2>
+        <p>
+          Create WhatsApp stickers from uploaded files or direct media URLs. Interactive crop,
+          duration trim, FPS limiter, optional border &amp; shape, resolution scaling, plus MP4 sound
+          clips and audio extraction.
+        </p>
+        <div class="tags">
+          <span class="tag">WebP 512&times;512</span>
+          <span class="tag">MP4 + Audio</span>
+          <span class="tag">Crop &amp; Border</span>
+          <span class="tag">FPS &amp; Trim</span>
+        </div>
+        <span class="tool-card-cta">
+          Open Studio
+          <ArrowRight size={15} stroke-width={1.8} aria-hidden="true" />
+        </span>
+      </a>
+
+      <a class="tool-card tool-card-link" href="/tools/media-resizer">
+        <div class="tool-card-top">
+          <span class="icon-box is-cyan">
+            <Maximize2 size={20} stroke-width={1.8} aria-hidden="true" />
+          </span>
+          <span class="status-chip is-live">Live &middot; Client-Side</span>
+        </div>
+        <h2>Media Resizer &amp; Converter</h2>
+        <p>
+          Resize images and videos to exact dimensions, reduce FPS, trim clip duration, apply optional
+          borders, and convert between WebP, PNG, JPEG, MP4, WebM, and GIF with before/after size
+          savings.
+        </p>
+        <div class="tags">
+          <span class="tag">Image &amp; Video</span>
+          <span class="tag">Resolution</span>
+          <span class="tag">FPS</span>
+          <span class="tag">Format Convert</span>
+        </div>
+        <span class="tool-card-cta">
+          Open Resizer
+          <ArrowRight size={15} stroke-width={1.8} aria-hidden="true" />
+        </span>
+      </a>
+    </div>
+  </section>
+
+  <section class="section-block" aria-label="Privacy note">
+    <div class="tool-note-card">
+      <ShieldCheck size={18} stroke-width={1.8} aria-hidden="true" />
+      <div>
+        <h3>Local-First Privacy</h3>
+        <p>
+          Uploaded files never leave your browser. Only pasting a direct remote URL sends a stateless
+          fetch through <code>/api/tools/fetch-media</code> (15 MB limit, SSRF-protected) to bypass
+          browser CORS restrictions.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

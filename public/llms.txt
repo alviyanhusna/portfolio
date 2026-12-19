@@ -1,0 +1,18 @@
+# alvainds
+
+> Software Developer Portfolio & Personal Hub — Full-Stack Web Applications, PostgreSQL Systems, Client-Side Web Tools, and Curated Tech Radar.
+
+## Overview
+Portfolio of Alviyan Dhafin Husna (alvainds), focused on fast, maintainable web applications and PostgreSQL backend systems, with separate pages for browser-based media utilities (`/tools`) and curated anime/gacha, AI, and GitHub updates (`/radar`).
+
+## Technical Skills
+- **Frontend & Web**: Astro, TypeScript, JavaScript, HTML5, CSS3
+- **Backend & Database**: Node.js, PHP, Python, PostgreSQL, REST API
+- **DevOps & Cloud**: Docker, Git, Vercel, Cloudflare, Neon, Cloudinary
+
+## Public Links
+- Portfolio & Home: https://alvainds.is-a.dev/
+- Web Tools: https://alvainds.is-a.dev/tools
+- News & Update Radar: https://alvainds.is-a.dev/radar
+- Sitemap: https://alvainds.is-a.dev/sitemap.xml
+- GitHub: https://github.com/alviyanhusna

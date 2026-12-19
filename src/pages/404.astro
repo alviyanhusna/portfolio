@@ -3,19 +3,15 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Halaman Tidak Ditemukan — Alviyan Dhafin Husna"
-  description="Halaman yang Anda cari tidak ditemukan."
+  title="Page Not Found — alvainds"
+  description="The page you are looking for could not be found."
   path="/404"
   noindex={true}
 >
-  <section class="hero" style="padding: 4rem 0;">
-    <span class="badge">404 &bull; Tidak Ditemukan</span>
-    <h1>Halaman Tidak Ditemukan</h1>
-    <p class="lead">
-      Maaf, halaman yang Anda tuju tidak tersedia atau sudah dipindahkan.
-    </p>
-    <div class="btn-group">
-      <a class="btn btn-primary" href="/">Kembali ke Beranda</a>
-    </div>
+  <section class="not-found">
+    <span class="badge">404 &bull; Not Found</span>
+    <h1>Page Not Found</h1>
+    <p>Sorry, the page you are looking for is unavailable or has been moved.</p>
+    <a class="btn btn-primary" href="/">Back to Home</a>
   </section>
 </BaseLayout>

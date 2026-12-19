@@ -3,7 +3,7 @@ import { webcrypto } from 'node:crypto';
 const password = process.argv[2];
 
 if (!password) {
-  console.error('Penggunaan: node scripts/hash-password.mjs "<password-admin>"');
+  console.error('Usage: node scripts/hash-password.mjs "<admin-password>"');
   process.exit(1);
 }
 

@@ -1,0 +1,688 @@
+---
+import { ArrowLeft, Download, Link2, RotateCcw, Sparkles, Upload } from 'lucide-astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="Media Resizer & Converter — alvainds"
+  description="Resize images and videos, reduce FPS, trim duration, add optional borders, and convert formats directly in your browser."
+  path="/tools/media-resizer"
+  showPreloader={false}
+>
+  <section class="tools-page-header">
+    <a class="back-link" href="/tools">
+      <ArrowLeft size={15} stroke-width={1.8} aria-hidden="true" />
+      Back to Web Tools
+    </a>
+    <h1>Media Resizer &amp; Converter</h1>
+    <p class="hub-lead">
+      Change image or video resolution, crop interactively, adjust FPS &amp; duration, add an
+      optional border, and convert formats with before/after size comparison.
+    </p>
+  </section>
+
+  <section class="tools-workspace" aria-label="Media resizer workspace">
+    <div class="tool-panel">
+      <div class="tool-panel-head">
+        <h2>1. Source &amp; Crop</h2>
+        <button id="r-btn-reset-crop" class="btn btn-secondary btn-sm" type="button" disabled>
+          <RotateCcw size={14} stroke-width={1.8} aria-hidden="true" />
+          Reset Crop
+        </button>
+      </div>
+
+      <label id="r-dropzone" class="dropzone" for="r-media-file-input">
+        <Upload size={22} stroke-width={1.8} aria-hidden="true" />
+        <span class="dropzone-title">Drop image, GIF, or video here, or click to browse</span>
+        <span class="dropzone-sub">JPG, PNG, WebP, GIF, MP4, WebM &middot; Processed 100% locally</span>
+        <input id="r-media-file-input" type="file" accept="image/*,video/*,.gif" class="sr-only" />
+      </label>
+
+      <div class="url-fetch-row">
+        <div class="url-input-wrap">
+          <Link2 size={15} stroke-width={1.8} aria-hidden="true" />
+          <input
+            id="r-media-url-input"
+            type="url"
+            placeholder="Paste direct image/video URL (e.g. https://.../image.png)"
+            autocomplete="off"
+          />
+        </div>
+        <button id="r-btn-fetch-url" class="btn btn-secondary btn-sm" type="button">
+          Fetch URL
+        </button>
+      </div>
+
+      <div id="r-source-status" class="tool-status-line" aria-live="polite"></div>
+
+      <div id="r-preview-wrapper" class="crop-wrapper" hidden>
+        <div id="r-crop-stage" class="crop-stage">
+          <img id="r-preview-img" alt="Media source preview" draggable="false" hidden />
+          <video id="r-preview-video" playsinline muted loop controls hidden></video>
+          <div id="r-crop-box" class="crop-box" role="application" aria-label="Interactive crop region">
+            <span class="crop-handle crop-handle-se" data-handle="se" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="aspect-bar" role="group" aria-label="Crop aspect presets">
+          <button class="filter-pill is-active" type="button" data-r-aspect="free" aria-pressed="true">Free / Original</button>
+          <button class="filter-pill" type="button" data-r-aspect="1:1" aria-pressed="false">1:1</button>
+          <button class="filter-pill" type="button" data-r-aspect="16:9" aria-pressed="false">16:9</button>
+          <button class="filter-pill" type="button" data-r-aspect="9:16" aria-pressed="false">9:16</button>
+          <button class="filter-pill" type="button" data-r-aspect="4:5" aria-pressed="false">4:5</button>
+        </div>
+        <p id="r-source-meta" class="tool-meta-line"></p>
+      </div>
+    </div>
+
+    <div class="tool-panel">
+      <div class="tool-panel-head">
+        <h2>2. Resize &amp; Convert</h2>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <span class="field-label">Target Resolution (px)</span>
+          <label class="inline-check">
+            <input id="r-lock-aspect" type="checkbox" checked />
+            Lock ratio
+          </label>
+        </div>
+        <div class="dim-row">
+          <input id="r-out-width" type="number" min="32" max="4096" value="1280" aria-label="Target width" />
+          <span class="dim-sep">&times;</span>
+          <input id="r-out-height" type="number" min="32" max="4096" value="720" aria-label="Target height" />
+        </div>
+        <div class="preset-row">
+          <button class="preset-chip" type="button" data-r-res="1920">1920w</button>
+          <button class="preset-chip" type="button" data-r-res="1280">1280w</button>
+          <button class="preset-chip" type="button" data-r-res="720">720w</button>
+          <button class="preset-chip" type="button" data-r-res="512">512w</button>
+          <button class="preset-chip" type="button" data-r-res="half">50%</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label class="field-label" for="r-format-select">Output Format</label>
+        <select id="r-format-select" class="tool-select">
+          <option value="webp">WebP</option>
+          <option value="png">PNG</option>
+          <option value="jpeg">JPEG</option>
+          <option value="mp4">MP4 (H.264)</option>
+          <option value="webm">WebM (VP8)</option>
+          <option value="gif">GIF</option>
+          <option value="awebp">Animated WebP</option>
+        </select>
+      </div>
+
+      <div id="r-video-controls" class="field-group" hidden>
+        <div class="field-label-row">
+          <span class="field-label">Video Trim &amp; FPS</span>
+          <label class="inline-check">
+            <input id="r-keep-audio" type="checkbox" checked />
+            Keep audio
+          </label>
+        </div>
+        <div class="two-col-inputs">
+          <label class="compact-field">
+            <span>Start (s)</span>
+            <input id="r-trim-start" type="number" min="0" max="3600" step="0.1" value="0" />
+          </label>
+          <label class="compact-field">
+            <span>Duration (s)</span>
+            <input id="r-trim-duration" type="number" min="0.5" max="120" step="0.5" value="10" />
+          </label>
+        </div>
+        <div class="range-row">
+          <label for="r-fps-slider">FPS</label>
+          <input id="r-fps-slider" type="range" min="5" max="60" step="1" value="24" />
+          <span id="r-fps-value" class="range-value">24 fps</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="range-row">
+          <label for="r-quality-slider">Quality</label>
+          <input id="r-quality-slider" type="range" min="25" max="100" step="1" value="80" />
+          <span id="r-quality-value" class="range-value">80%</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <span class="field-label">Optional Border</span>
+          <label class="inline-check">
+            <input id="r-border-enabled" type="checkbox" />
+            Enable border
+          </label>
+        </div>
+        <div id="r-border-options" class="border-options-grid" style="opacity:0.45">
+          <div class="range-row">
+            <label for="r-border-width">Thickness</label>
+            <input id="r-border-width" type="range" min="0" max="32" step="1" value="8" />
+            <span id="r-border-width-value" class="range-value">8 px</span>
+          </div>
+          <div class="color-swatch-row">
+            <label class="color-picker-wrap">
+              <span>Color</span>
+              <input id="r-border-color" type="color" value="#ffffff" />
+            </label>
+            <div class="preset-row" role="group" aria-label="Border shape">
+              <button class="preset-chip is-active" type="button" data-r-shape="square" aria-pressed="true">Square</button>
+              <button class="preset-chip" type="button" data-r-shape="rounded" aria-pressed="false">Rounded</button>
+              <button class="preset-chip" type="button" data-r-shape="circle" aria-pressed="false">Circle</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group tool-actions">
+        <button id="r-btn-process" class="btn btn-primary" type="button" disabled>
+          <Sparkles size={16} stroke-width={2} aria-hidden="true" />
+          Process Media
+        </button>
+      </div>
+
+      <div id="r-progress-wrap" class="progress-wrap" hidden>
+        <div class="progress-track">
+          <div id="r-progress-bar" class="progress-bar" style="width:0%"></div>
+        </div>
+        <p id="r-progress-text" class="tool-meta-line">Preparing...</p>
+      </div>
+
+      <div id="r-tool-error" class="alert alert-error" role="alert" hidden></div>
+
+      <div id="r-result-panel" class="result-panel" hidden>
+        <div class="tool-panel-head">
+          <h3>Result</h3>
+          <span id="r-savings-badge" class="status-chip is-live"></span>
+        </div>
+        <div class="result-preview-stage">
+          <img id="r-result-img" alt="Converted media preview" hidden />
+          <video id="r-result-video" controls loop playsinline hidden></video>
+        </div>
+        <p id="r-result-meta" class="result-meta"></p>
+        <a id="r-btn-download" class="btn btn-primary" download="resized.webp" href="#">
+          <Download size={16} stroke-width={2} aria-hidden="true" />
+          Download Result
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { CropController, type AspectPreset } from '../../lib/tools/crop-controller';
+    import {
+      ensureEven,
+      fetchFile,
+      formatBytes,
+      getFileExt,
+      probeMediaHasAudio,
+      runFFmpegJob,
+      safeDeleteFile,
+    } from '../../lib/tools/ffmpeg-client';
+    import {
+      createBorderOverlayPng,
+      createShapeAlphaMaskPng,
+      renderImageToBlob,
+      type BorderShape,
+      type CropRect,
+    } from '../../lib/tools/media-canvas';
+
+    const mediaInput = document.getElementById('r-media-file-input') as HTMLInputElement;
+    const dropzone = document.getElementById('r-dropzone') as HTMLLabelElement;
+    const urlInput = document.getElementById('r-media-url-input') as HTMLInputElement;
+    const btnFetchUrl = document.getElementById('r-btn-fetch-url') as HTMLButtonElement;
+    const sourceStatus = document.getElementById('r-source-status') as HTMLDivElement;
+
+    const previewWrapper = document.getElementById('r-preview-wrapper') as HTMLDivElement;
+    const cropStage = document.getElementById('r-crop-stage') as HTMLDivElement;
+    const previewImg = document.getElementById('r-preview-img') as HTMLImageElement;
+    const previewVideo = document.getElementById('r-preview-video') as HTMLVideoElement;
+    const cropBox = document.getElementById('r-crop-box') as HTMLDivElement;
+    const sourceMeta = document.getElementById('r-source-meta') as HTMLParagraphElement;
+    const btnResetCrop = document.getElementById('r-btn-reset-crop') as HTMLButtonElement;
+
+    const outWidthInput = document.getElementById('r-out-width') as HTMLInputElement;
+    const outHeightInput = document.getElementById('r-out-height') as HTMLInputElement;
+    const lockAspectCheckbox = document.getElementById('r-lock-aspect') as HTMLInputElement;
+    const formatSelect = document.getElementById('r-format-select') as HTMLSelectElement;
+
+    const videoControls = document.getElementById('r-video-controls') as HTMLDivElement;
+    const keepAudioCheckbox = document.getElementById('r-keep-audio') as HTMLInputElement;
+    const trimStartInput = document.getElementById('r-trim-start') as HTMLInputElement;
+    const trimDurationInput = document.getElementById('r-trim-duration') as HTMLInputElement;
+    const fpsSlider = document.getElementById('r-fps-slider') as HTMLInputElement;
+    const fpsValue = document.getElementById('r-fps-value') as HTMLSpanElement;
+
+    const qualitySlider = document.getElementById('r-quality-slider') as HTMLInputElement;
+    const qualityValue = document.getElementById('r-quality-value') as HTMLSpanElement;
+
+    const borderEnabled = document.getElementById('r-border-enabled') as HTMLInputElement;
+    const borderOptions = document.getElementById('r-border-options') as HTMLDivElement;
+    const borderWidthInput = document.getElementById('r-border-width') as HTMLInputElement;
+    const borderWidthValue = document.getElementById('r-border-width-value') as HTMLSpanElement;
+    const borderColorInput = document.getElementById('r-border-color') as HTMLInputElement;
+
+    const btnProcess = document.getElementById('r-btn-process') as HTMLButtonElement;
+    const progressWrap = document.getElementById('r-progress-wrap') as HTMLDivElement;
+    const progressBar = document.getElementById('r-progress-bar') as HTMLDivElement;
+    const progressText = document.getElementById('r-progress-text') as HTMLParagraphElement;
+    const toolError = document.getElementById('r-tool-error') as HTMLDivElement;
+
+    const resultPanel = document.getElementById('r-result-panel') as HTMLDivElement;
+    const savingsBadge = document.getElementById('r-savings-badge') as HTMLSpanElement;
+    const resultImg = document.getElementById('r-result-img') as HTMLImageElement;
+    const resultVideo = document.getElementById('r-result-video') as HTMLVideoElement;
+    const resultMeta = document.getElementById('r-result-meta') as HTMLParagraphElement;
+    const btnDownload = document.getElementById('r-btn-download') as HTMLAnchorElement;
+
+    let currentFile: File | null = null;
+    let currentKind: 'image' | 'gif' | 'video' | null = null;
+    let currentSourceUrl: string | null = null;
+    let currentResultUrl: string | null = null;
+    let sourceWidth = 1280;
+    let sourceHeight = 720;
+    let sourceDuration = 0;
+    let cropRect: CropRect = { x: 0, y: 0, w: 1, h: 1 };
+    let borderShape: BorderShape = 'square';
+
+    const cropper = new CropController(cropStage, cropBox, (rect) => {
+      cropRect = rect;
+    });
+
+    function setError(message: string | null): void {
+      if (!message) {
+        toolError.hidden = true;
+        toolError.textContent = '';
+        return;
+      }
+      toolError.textContent = message;
+      toolError.hidden = false;
+    }
+
+    function setProgress(active: boolean, ratio = 0, label = ''): void {
+      progressWrap.hidden = !active;
+      if (active) {
+        progressBar.style.width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`;
+        progressText.textContent = label || 'Processing...';
+      }
+    }
+
+    function syncVideoControls(): void {
+      const fmt = formatSelect.value;
+      const showVideo = currentKind === 'video' || currentKind === 'gif' || fmt === 'mp4' || fmt === 'webm' || fmt === 'gif' || fmt === 'awebp';
+      videoControls.hidden = !showVideo;
+    }
+
+    function loadMediaFile(file: File): void {
+      setError(null);
+      if (currentSourceUrl) URL.revokeObjectURL(currentSourceUrl);
+
+      currentFile = file;
+      currentSourceUrl = URL.createObjectURL(file);
+
+      const mime = (file.type || '').toLowerCase();
+      const lower = file.name.toLowerCase();
+      if (mime.startsWith('video/') || /\.(mp4|webm|mov|mkv)$/.test(lower)) {
+        currentKind = 'video';
+        formatSelect.value = 'mp4';
+      } else if (mime === 'image/gif' || lower.endsWith('.gif')) {
+        currentKind = 'gif';
+        formatSelect.value = 'awebp';
+      } else {
+        currentKind = 'image';
+        formatSelect.value = 'webp';
+      }
+
+      previewWrapper.hidden = false;
+      previewImg.hidden = true;
+      previewVideo.hidden = true;
+      resultPanel.hidden = true;
+      sourceStatus.textContent = `Loaded: ${file.name} (${formatBytes(file.size)})`;
+
+      if (currentKind === 'video') {
+        previewVideo.src = currentSourceUrl;
+        previewVideo.hidden = false;
+        previewVideo.onloadedmetadata = () => {
+          sourceWidth = previewVideo.videoWidth || 1280;
+          sourceHeight = previewVideo.videoHeight || 720;
+          sourceDuration = Number.isFinite(previewVideo.duration) ? previewVideo.duration : 0;
+          outWidthInput.value = String(sourceWidth);
+          outHeightInput.value = String(sourceHeight);
+          cropper.setMediaAspect(sourceWidth, sourceHeight);
+          if (sourceDuration > 0) {
+            trimStartInput.value = '0';
+            trimDurationInput.value = String(Math.min(10, Math.max(0.5, Number(sourceDuration.toFixed(1)))));
+          }
+          sourceMeta.textContent = `${sourceWidth}×${sourceHeight}px · ${sourceDuration.toFixed(1)}s · ${formatBytes(file.size)}`;
+        };
+      } else {
+        previewImg.src = currentSourceUrl;
+        previewImg.hidden = false;
+        previewImg.onload = () => {
+          sourceWidth = previewImg.naturalWidth || 1280;
+          sourceHeight = previewImg.naturalHeight || 720;
+          sourceDuration = 0;
+          outWidthInput.value = String(sourceWidth);
+          outHeightInput.value = String(sourceHeight);
+          cropper.setMediaAspect(sourceWidth, sourceHeight);
+          sourceMeta.textContent = `${sourceWidth}×${sourceHeight}px · ${formatBytes(file.size)}`;
+        };
+      }
+
+      btnProcess.disabled = false;
+      btnResetCrop.disabled = false;
+      syncVideoControls();
+    }
+
+    async function fetchMediaFromUrl(): Promise<void> {
+      const url = urlInput.value.trim();
+      if (!url) {
+        setError('Please enter a direct media URL.');
+        return;
+      }
+      setError(null);
+      btnFetchUrl.disabled = true;
+      sourceStatus.textContent = 'Fetching media from URL...';
+
+      try {
+        const res = await fetch('/api/tools/fetch-media', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => null);
+          throw new Error(err?.message || `Failed to fetch URL (HTTP ${res.status}).`);
+        }
+        const blob = await res.blob();
+        const headerName = res.headers.get('x-media-filename') || 'remote-media';
+        loadMediaFile(new File([blob], headerName, { type: blob.type || 'application/octet-stream' }));
+      } catch (err) {
+        sourceStatus.textContent = '';
+        setError(err instanceof Error ? err.message : 'Could not fetch remote media.');
+      } finally {
+        btnFetchUrl.disabled = false;
+      }
+    }
+
+    async function handleProcess(): Promise<void> {
+      if (!currentFile || !currentKind) return;
+      setError(null);
+      btnProcess.disabled = true;
+
+      const fmt = formatSelect.value as 'webp' | 'png' | 'jpeg' | 'mp4' | 'webm' | 'gif' | 'awebp';
+      const rawW = Number.parseInt(outWidthInput.value, 10) || sourceWidth;
+      const rawH = Number.parseInt(outHeightInput.value, 10) || sourceHeight;
+      const isVideoOut = fmt === 'mp4' || fmt === 'webm' || fmt === 'gif' || fmt === 'awebp';
+      const previewKind: 'image' | 'video' = fmt === 'mp4' || fmt === 'webm' ? 'video' : 'image';
+      const outW = isVideoOut ? ensureEven(rawW, 720) : Math.max(32, Math.min(4096, rawW));
+      const outH = isVideoOut ? ensureEven(rawH, 720) : Math.max(32, Math.min(4096, rawH));
+      const fps = Number.parseInt(fpsSlider.value, 10) || 24;
+      const quality = Number.parseInt(qualitySlider.value, 10) || 80;
+      const startSec = Math.max(0, Number.parseFloat(trimStartInput.value) || 0);
+      const durationSec = Math.max(0.5, Math.min(120, Number.parseFloat(trimDurationInput.value) || 10));
+      const border = {
+        enabled: borderEnabled.checked,
+        width: Number.parseInt(borderWidthInput.value, 10) || 0,
+        color: borderColorInput.value || '#ffffff',
+        shape: borderShape,
+      };
+
+      try {
+        let blob: Blob;
+        let outExt = fmt === 'awebp' ? 'webp' : fmt;
+
+        // Fast canvas path for static image outputs
+        if (currentKind === 'image' && (fmt === 'webp' || fmt === 'png' || fmt === 'jpeg')) {
+          setProgress(true, 0.5, 'Resizing image...');
+          const mime = fmt === 'png' ? 'image/png' : fmt === 'jpeg' ? 'image/jpeg' : 'image/webp';
+          blob = await renderImageToBlob(previewImg, {
+            crop: cropRect,
+            width: outW,
+            height: outH,
+            border,
+            format: mime,
+            quality: quality / 100,
+          });
+        } else {
+          // FFmpeg WASM path
+          setProgress(true, 0.05, 'Loading FFmpeg engine...');
+          const inputName = `rin.${getFileExt(currentFile.name, currentFile.type)}`;
+          const overlayName = 'rborder.png';
+          const maskName = 'rmask.png';
+          const outputName = `rout.${outExt}`;
+          const borderPng = await createBorderOverlayPng(outW, outH, border);
+          const alphaMaskPng =
+            fmt === 'awebp' || fmt === 'png' || fmt === 'webp'
+              ? await createShapeAlphaMaskPng(outW, outH, border.shape)
+              : null;
+
+          blob = await runFFmpegJob(
+            async (ffmpeg) => {
+              await ffmpeg.writeFile(inputName, await fetchFile(currentFile!));
+              if (borderPng) await ffmpeg.writeFile(overlayName, borderPng);
+              if (alphaMaskPng) await ffmpeg.writeFile(maskName, alphaMaskPng);
+
+              const args: string[] = [];
+              if (currentKind === 'image' && isVideoOut) {
+                args.push('-loop', '1', '-t', String(durationSec), '-i', inputName);
+              } else {
+                if (startSec > 0) args.push('-ss', String(startSec));
+                args.push('-i', inputName);
+              }
+
+              let idx = 1;
+              const borderIdx = borderPng ? idx++ : -1;
+              if (borderPng) args.push('-i', overlayName);
+              const maskIdx = alphaMaskPng ? idx++ : -1;
+              if (alphaMaskPng) args.push('-i', maskName);
+
+              const cw = cropRect.w.toFixed(5);
+              const ch = cropRect.h.toFixed(5);
+              const cx = cropRect.x.toFixed(5);
+              const cy = cropRect.y.toFixed(5);
+
+              let filter = `[0:v]crop=max(2\\,trunc(iw*${cw}/2)*2):max(2\\,trunc(ih*${ch}/2)*2):trunc(iw*${cx}/2)*2:trunc(ih*${cy}/2)*2,scale=${outW}:${outH}:flags=lanczos`;
+              if (isVideoOut) filter += `,fps=${fps}`;
+              filter += '[v0]';
+
+              let lastLabel = 'v0';
+              if (borderIdx >= 0) {
+                filter += `;[${lastLabel}][${borderIdx}:v]overlay=0:0:format=auto[v1]`;
+                lastLabel = 'v1';
+              }
+              if (maskIdx >= 0) {
+                filter += `;[${lastLabel}][${maskIdx}:v]alphamerge[v2]`;
+                lastLabel = 'v2';
+              }
+
+              if (isVideoOut) {
+                args.push('-t', String(durationSec));
+              }
+
+              args.push('-filter_complex', filter, '-map', `[${lastLabel}]`);
+
+              if (fmt === 'mp4') {
+                const keepAudio = keepAudioCheckbox.checked && currentKind === 'video' && (await probeMediaHasAudio(ffmpeg, inputName));
+                const crf = Math.round(40 - (quality / 100) * 20);
+                if (keepAudio) {
+                  args.push('-map', '0:a:0?', '-c:a', 'aac', '-b:a', '128k');
+                } else {
+                  args.push('-an');
+                }
+                args.push('-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-preset', 'ultrafast', '-crf', String(crf), '-movflags', '+faststart', outputName);
+              } else if (fmt === 'webm') {
+                const keepAudio = keepAudioCheckbox.checked && currentKind === 'video' && (await probeMediaHasAudio(ffmpeg, inputName));
+                const crf = Math.round(45 - (quality / 100) * 25);
+                if (keepAudio) {
+                  args.push('-map', '0:a:0?', '-c:a', 'libvorbis', '-q:a', '4');
+                } else {
+                  args.push('-an');
+                }
+                args.push('-c:v', 'libvpx', '-crf', String(crf), '-b:v', '0', outputName);
+              } else if (fmt === 'gif') {
+                args.push('-an', '-loop', '0', outputName);
+              } else if (fmt === 'awebp') {
+                args.push('-vcodec', 'libwebp', '-lossless', '0', '-compression_level', '4', '-q:v', String(quality), '-loop', '0', '-an', '-vsync', '0', outputName);
+              } else {
+                // Single frame from video/GIF
+                args.push('-frames:v', '1', '-an');
+                if (fmt === 'webp') args.push('-vcodec', 'libwebp', '-q:v', String(quality));
+                if (fmt === 'jpeg') args.push('-q:v', String(Math.max(2, Math.round(31 - (quality / 100) * 29))));
+                args.push(outputName);
+              }
+
+              setProgress(true, 0.15, `Converting to ${fmt.toUpperCase()}...`);
+              const code = await ffmpeg.exec(args);
+              if (code !== 0) {
+                throw new Error(`FFmpeg exited with code ${code}. Try a smaller resolution or shorter duration.`);
+              }
+              const data = await ffmpeg.readFile(outputName);
+              await safeDeleteFile(ffmpeg, inputName);
+              await safeDeleteFile(ffmpeg, overlayName);
+              await safeDeleteFile(ffmpeg, maskName);
+              await safeDeleteFile(ffmpeg, outputName);
+
+              const mimeMap: Record<string, string> = {
+                webp: 'image/webp',
+                png: 'image/png',
+                jpeg: 'image/jpeg',
+                mp4: 'video/mp4',
+                webm: 'video/webm',
+                gif: 'image/gif',
+              };
+              return new Blob([new Uint8Array(data as Uint8Array)], { type: mimeMap[outExt] || 'application/octet-stream' });
+            },
+            (msg) => setProgress(true, 0.1, msg),
+            (ratio) => setProgress(true, 0.15 + ratio * 0.85, `Converting... ${Math.round(ratio * 100)}%`)
+          );
+        }
+
+        if (currentResultUrl) URL.revokeObjectURL(currentResultUrl);
+        currentResultUrl = URL.createObjectURL(blob);
+
+        resultImg.hidden = true;
+        resultVideo.hidden = true;
+        if (previewKind === 'video') {
+          resultVideo.src = currentResultUrl;
+          resultVideo.hidden = false;
+        } else {
+          resultImg.src = currentResultUrl;
+          resultImg.hidden = false;
+        }
+
+        const delta = currentFile.size > 0 ? Math.round(((currentFile.size - blob.size) / currentFile.size) * 100) : 0;
+        savingsBadge.textContent = delta >= 0 ? `-${delta}% smaller` : `+${Math.abs(delta)}% larger`;
+        savingsBadge.className = delta >= 0 ? 'status-chip is-live' : 'status-chip is-warn';
+
+        resultMeta.textContent = `${outW}×${outH}px · ${formatBytes(currentFile.size)} → ${formatBytes(blob.size)} · ${outExt.toUpperCase()}`;
+        btnDownload.href = currentResultUrl;
+        btnDownload.download = `resized-${outW}x${outH}.${outExt}`;
+        resultPanel.hidden = false;
+        resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to process media.');
+      } finally {
+        setProgress(false);
+        btnProcess.disabled = false;
+      }
+    }
+
+    // Bind events
+    mediaInput.addEventListener('change', () => {
+      const file = mediaInput.files?.[0];
+      if (file) loadMediaFile(file);
+    });
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadMediaFile(file);
+    });
+
+    btnFetchUrl.addEventListener('click', fetchMediaFromUrl);
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        fetchMediaFromUrl();
+      }
+    });
+
+    btnResetCrop.addEventListener('click', () => cropper.reset());
+
+    document.querySelectorAll<HTMLButtonElement>('[data-r-aspect]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-r-aspect]').forEach((el) => {
+          el.classList.remove('is-active');
+          el.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+        cropper.setAspect((btn.dataset.rAspect || 'free') as AspectPreset);
+      });
+    });
+
+    formatSelect.addEventListener('change', syncVideoControls);
+
+    outWidthInput.addEventListener('input', () => {
+      if (!lockAspectCheckbox.checked) return;
+      const w = Number.parseInt(outWidthInput.value, 10);
+      if (w > 0) {
+        outHeightInput.value = String(Math.max(32, Math.round(w * (sourceHeight / Math.max(1, sourceWidth)))));
+      }
+    });
+    outHeightInput.addEventListener('input', () => {
+      if (!lockAspectCheckbox.checked) return;
+      const h = Number.parseInt(outHeightInput.value, 10);
+      if (h > 0) {
+        outWidthInput.value = String(Math.max(32, Math.round(h * (sourceWidth / Math.max(1, sourceHeight)))));
+      }
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-r-res]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const val = btn.dataset.rRes;
+        if (val === 'half') {
+          outWidthInput.value = String(Math.max(32, Math.round(sourceWidth / 2)));
+          outHeightInput.value = String(Math.max(32, Math.round(sourceHeight / 2)));
+        } else if (val) {
+          const w = Number.parseInt(val, 10);
+          outWidthInput.value = String(w);
+          outHeightInput.value = String(Math.max(32, Math.round(w * (sourceHeight / Math.max(1, sourceWidth)))));
+        }
+      });
+    });
+
+    fpsSlider.addEventListener('input', () => {
+      fpsValue.textContent = `${fpsSlider.value} fps`;
+    });
+    qualitySlider.addEventListener('input', () => {
+      qualityValue.textContent = `${qualitySlider.value}%`;
+    });
+    borderWidthInput.addEventListener('input', () => {
+      borderWidthValue.textContent = `${borderWidthInput.value} px`;
+    });
+    borderEnabled.addEventListener('change', () => {
+      borderOptions.style.opacity = borderEnabled.checked ? '1' : '0.45';
+    });
+    document.querySelectorAll<HTMLButtonElement>('[data-r-shape]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-r-shape]').forEach((el) => {
+          el.classList.remove('is-active');
+          el.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+        borderShape = (btn.dataset.rShape || 'square') as BorderShape;
+      });
+    });
+
+    btnProcess.addEventListener('click', handleProcess);
+  </script>
+</BaseLayout>

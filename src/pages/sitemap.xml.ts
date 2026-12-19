@@ -33,7 +33,7 @@ export const GET: APIRoute = async () => {
           if (!slug) return '';
           const lastmod = row.updated_at ? new Date(String(row.updated_at)).toISOString() : now;
           return `  <url>
-    <loc>${escapeXml(`${baseUrl}/proyek/${slug}`)}</loc>
+    <loc>${escapeXml(`${baseUrl}/projects/${slug}`)}</loc>
     <lastmod>${escapeXml(lastmod)}</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
@@ -53,6 +53,30 @@ export const GET: APIRoute = async () => {
     <lastmod>${escapeXml(now)}</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+  </url>
+  <url>
+    <loc>${escapeXml(`${baseUrl}/tools`)}</loc>
+    <lastmod>${escapeXml(now)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
+    <loc>${escapeXml(`${baseUrl}/tools/sticker-maker`)}</loc>
+    <lastmod>${escapeXml(now)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>${escapeXml(`${baseUrl}/tools/media-resizer`)}</loc>
+    <lastmod>${escapeXml(now)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.85</priority>
+  </url>
+  <url>
+    <loc>${escapeXml(`${baseUrl}/radar`)}</loc>
+    <lastmod>${escapeXml(now)}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
 ${projectUrls ? `${projectUrls}\n` : ''}</urlset>`;
 

@@ -3,52 +3,48 @@ import { getDb } from '../../lib/db';
 import { getEnv } from '../../lib/env';
 import { getClientIp, jsonError, jsonOk } from '../../lib/http';
 import { notifyNewContactMessage } from '../../lib/notify';
+import { checkRateLimit } from '../../lib/rate-limit';
+import { contactSchema, getFirstZodMessage } from '../../lib/schemas';
 import { verifyTurnstileToken } from '../../lib/turnstile';
 
 export const POST: APIRoute = async ({ request }) => {
   const env = getEnv();
+  const ip = getClientIp(request);
 
-  let body: Record<string, unknown>;
-  try {
-    body = (await request.json()) as Record<string, unknown>;
-  } catch {
-    return jsonError('INVALID_JSON', 'Payload JSON tidak valid.', 400);
-  }
-
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
-  const email = typeof body.email === 'string' ? body.email.trim() : '';
-  const message = typeof body.message === 'string' ? body.message.trim() : '';
-  const turnstileToken =
-    typeof body['cf-turnstile-response'] === 'string'
-      ? body['cf-turnstile-response'].trim()
-      : '';
-
-  if (!name || !email || !message) {
-    return jsonError('VALIDATION_ERROR', 'Nama, email, dan pesan wajib diisi.', 400);
-  }
-
-  if (name.length > 120 || email.length > 180 || message.length > 2000) {
+  const rl = checkRateLimit(`contact:${ip || 'unknown'}`, 5, 15 * 60 * 1000);
+  if (!rl.allowed) {
     return jsonError(
-      'VALIDATION_ERROR',
-      'Panjang nama (maks 120), email (maks 180), atau pesan (maks 2000) melebihi batas.',
-      400
+      'RATE_LIMITED',
+      'Too many messages sent. Please try again later.',
+      429,
+      { 'Retry-After': String(rl.retryAfterSec) }
     );
   }
 
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return jsonError('VALIDATION_ERROR', 'Format email tidak valid.', 400);
+  let rawBody: unknown;
+  try {
+    rawBody = await request.json();
+  } catch {
+    return jsonError('INVALID_JSON', 'Invalid JSON payload.', 400);
   }
 
+  const parsed = contactSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    return jsonError('VALIDATION_ERROR', getFirstZodMessage(parsed.error), 400);
+  }
+
+  const { name, email, message } = parsed.data;
+  const turnstileToken = parsed.data['cf-turnstile-response'];
+
   if (env.TURNSTILE_SECRET_KEY) {
-    const ip = getClientIp(request);
     const verification = await verifyTurnstileToken(turnstileToken, env.TURNSTILE_SECRET_KEY, ip);
     if (!verification.success) {
-      return jsonError('TURNSTILE_FAILED', 'Verifikasi anti-spam gagal. Silakan coba lagi.', 400);
+      return jsonError('TURNSTILE_FAILED', 'Anti-spam verification failed. Please try again.', 400);
     }
   }
 
   if (!env.DATABASE_URL) {
-    return jsonError('DATABASE_NOT_CONFIGURED', 'Database belum dikonfigurasi.', 503);
+    return jsonError('DATABASE_NOT_CONFIGURED', 'Database is not configured.', 503);
   }
 
   try {
@@ -66,8 +62,8 @@ export const POST: APIRoute = async ({ request }) => {
       message,
     });
 
-    return jsonOk({ data: inserted[0], message: 'Pesan berhasil dikirim.' }, 201);
+    return jsonOk({ data: inserted[0], message: 'Message sent successfully.' }, 201);
   } catch {
-    return jsonError('DATABASE_ERROR', 'Gagal menyimpan pesan kontak.', 500);
+    return jsonError('DATABASE_ERROR', 'Failed to save contact message.', 500);
   }
 };

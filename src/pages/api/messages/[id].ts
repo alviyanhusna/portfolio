@@ -7,16 +7,16 @@ import { jsonError, jsonOk } from '../../../lib/http';
 export const DELETE: APIRoute = async ({ params, request }) => {
   const env = getEnv();
   if (!(await isAdminRequest(request, env.SESSION_SECRET))) {
-    return jsonError('UNAUTHORIZED', 'Sesi admin tidak valid atau belum login.', 401);
+    return jsonError('UNAUTHORIZED', 'Invalid admin session or not signed in.', 401);
   }
 
   if (!env.DATABASE_URL) {
-    return jsonError('DATABASE_NOT_CONFIGURED', 'DATABASE_URL belum dikonfigurasi.', 503);
+    return jsonError('DATABASE_NOT_CONFIGURED', 'DATABASE_URL is not configured.', 503);
   }
 
   const messageId = Number(params.id);
   if (!Number.isInteger(messageId) || messageId <= 0) {
-    return jsonError('INVALID_ID', 'ID pesan tidak valid.', 400);
+    return jsonError('INVALID_ID', 'Invalid message ID.', 400);
   }
 
   try {
@@ -28,11 +28,11 @@ export const DELETE: APIRoute = async ({ params, request }) => {
     `;
 
     if (deleted.length === 0) {
-      return jsonError('NOT_FOUND', 'Pesan tidak ditemukan.', 404);
+      return jsonError('NOT_FOUND', 'Message not found.', 404);
     }
 
     return jsonOk({ deleted: true, id: messageId }, 200);
   } catch {
-    return jsonError('DATABASE_ERROR', 'Gagal menghapus pesan.', 500);
+    return jsonError('DATABASE_ERROR', 'Failed to delete message.', 500);
   }
 };

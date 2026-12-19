@@ -1,0 +1,43 @@
+---
+import type { SpectralDrapeOptions } from '../lib/spectral-drape';
+
+interface Props extends SpectralDrapeOptions {
+  class?: string;
+}
+
+const { class: className = '', ...rest } = Astro.props;
+
+const options = Object.fromEntries(
+  Object.entries(rest).filter(([, value]) => value !== undefined)
+) as SpectralDrapeOptions;
+---
+
+<div
+  class:list={['spectral-drape', className]}
+  data-spectral-drape={JSON.stringify(options)}
+  aria-hidden="true"
+>
+  <canvas class="spectral-drape-canvas"></canvas>
+</div>
+
+<script>
+  import { mountSpectralDrape, type SpectralDrapeOptions } from '../lib/spectral-drape';
+
+  const initSpectralDrapes = () => {
+    const nodes = document.querySelectorAll<HTMLElement>('[data-spectral-drape]');
+    nodes.forEach((el) => {
+      if (el.dataset.spectralDrapeMounted === '1') return;
+      el.dataset.spectralDrapeMounted = '1';
+      let parsed: SpectralDrapeOptions = {};
+      try {
+        parsed = JSON.parse(el.dataset.spectralDrape || '{}') as SpectralDrapeOptions;
+      } catch {
+        parsed = {};
+      }
+      mountSpectralDrape(el, parsed);
+    });
+  };
+
+  initSpectralDrapes();
+  document.addEventListener('astro:page-load', initSpectralDrapes);
+</script>

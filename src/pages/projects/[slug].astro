@@ -1,0 +1,167 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TechTag from '../../components/TechTag.astro';
+import { ArrowLeft, Code2, ExternalLink } from 'lucide-astro';
+import { optimizeCloudinaryUrl } from '../../lib/cloudinary';
+import { getDb, type ProjectRow } from '../../lib/db';
+import { getEnv } from '../../lib/env';
+import { isValidSlug } from '../../lib/http';
+
+const env = getEnv();
+const slug = Astro.params.slug?.trim() || '';
+
+let project: ProjectRow | null = null;
+
+if (isValidSlug(slug) && env.DATABASE_URL) {
+  try {
+    const sql = getDb(env.DATABASE_URL);
+    const rows = await sql`
+      SELECT id, slug, title, summary, tech_stack, repo_url, live_url, cover_url, cover_public_id, is_published, sort_order, created_at, updated_at
+      FROM projects
+      WHERE slug = ${slug} AND is_published = TRUE
+      LIMIT 1
+    `;
+    if (rows.length > 0) {
+      project = rows[0] as ProjectRow;
+    }
+  } catch {
+    project = null;
+  }
+}
+
+if (!project) {
+  Astro.response.status = 404;
+  Astro.response.headers.set('Cache-Control', 'no-store');
+} else {
+  Astro.response.headers.set('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
+}
+
+const coverOptimized = project
+  ? optimizeCloudinaryUrl(project.cover_url, 1200) || project.cover_url
+  : null;
+
+const updatedFormatted = project
+  ? (() => {
+      try {
+        return new Intl.DateTimeFormat('en-US', { dateStyle: 'long' }).format(
+          new Date(project.updated_at)
+        );
+      } catch {
+        return project.updated_at;
+      }
+    })()
+  : '';
+
+const paragraphs = project
+  ? project.summary
+      .split(/\n+/)
+      .map((line) => line.trim())
+      .filter(Boolean)
+  : [];
+
+const siteOrigin = new URL(env.PUBLIC_SITE_URL).origin;
+const projectUrl = project ? new URL(`/projects/${project.slug}`, env.PUBLIC_SITE_URL).toString() : '';
+const projectJsonLd = project
+  ? [
+      {
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: `${siteOrigin}/` },
+          { '@type': 'ListItem', position: 2, name: 'Projects', item: `${siteOrigin}/#projects` },
+          { '@type': 'ListItem', position: 3, name: project.title, item: projectUrl },
+        ],
+      },
+      {
+        '@type': 'CreativeWork',
+        name: project.title,
+        description: project.summary,
+        url: projectUrl,
+        dateModified: project.updated_at,
+        keywords: project.tech_stack || [],
+        image: coverOptimized || undefined,
+        author: { '@id': `${siteOrigin}/#person` },
+        ...(project.repo_url ? { codeRepository: project.repo_url } : {}),
+      },
+    ]
+  : [];
+---
+
+{!project ? (
+  <BaseLayout
+    title="Project Not Found — alvainds"
+    description="The project you are looking for could not be found."
+    path={`/projects/${slug}`}
+    noindex={true}
+  >
+    <section class="not-found">
+      <span class="badge">404 &bull; Project Not Found</span>
+      <h1>Project Not Found</h1>
+      <p>The project you are looking for is unavailable or has not been published yet.</p>
+      <a class="btn btn-primary" href="/">Back to Home</a>
+    </section>
+  </BaseLayout>
+) : (
+  <BaseLayout
+    title={`${project.title} — alvainds`}
+    description={project.summary}
+    path={`/projects/${project.slug}`}
+    image={coverOptimized || undefined}
+    ogType="article"
+    jsonLdExtra={projectJsonLd}
+  >
+    <article class="project-detail">
+      <a class="breadcrumb" href="/#projects">
+        <ArrowLeft size={15} stroke-width={1.8} aria-hidden="true" />
+        Back to Projects
+      </a>
+      <h1>{project.title}</h1>
+      <p class="detail-meta">Updated on {updatedFormatted}</p>
+
+      {project.tech_stack && project.tech_stack.length > 0 && (
+        <div class="tags">
+          {project.tech_stack.map((tech) => (
+            <TechTag label={tech} />
+          ))}
+        </div>
+      )}
+
+      {coverOptimized && (
+        <img
+          class="detail-cover"
+          src={coverOptimized}
+          alt={project.title}
+          width="1200"
+          height="675"
+          fetchpriority="high"
+          decoding="async"
+        />
+      )}
+
+      <div class="detail-body">
+        {paragraphs.map((p) => (
+          <p>{p}</p>
+        ))}
+      </div>
+
+      <div class="btn-group">
+        {project.live_url && (
+          <a class="btn btn-primary" href={project.live_url} target="_blank" rel="noopener noreferrer">
+            Live Demo
+            <ExternalLink size={15} stroke-width={1.8} aria-hidden="true" />
+          </a>
+        )}
+        {project.repo_url && (
+          <a
+            class={project.live_url ? 'btn btn-secondary' : 'btn btn-primary'}
+            href={project.repo_url}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Repository
+            <Code2 size={15} stroke-width={1.8} aria-hidden="true" />
+          </a>
+        )}
+      </div>
+    </article>
+  </BaseLayout>
+)}

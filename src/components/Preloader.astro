@@ -1,0 +1,147 @@
+<div
+  id="site-preloader"
+  class="preloader"
+  role="progressbar"
+  aria-label="Loading content"
+  aria-valuemin="0"
+  aria-valuemax="100"
+  aria-valuenow="0"
+  aria-live="polite"
+>
+  <div class="preloader-counter" aria-hidden="true">
+    <span class="preloader-value">0</span><span class="preloader-sign">%</span>
+  </div>
+  <div class="preloader-bar-track" aria-hidden="true">
+    <div class="preloader-bar-fill"></div>
+  </div>
+</div>
+
+<script is:inline>
+  (() => {
+    const preloader = document.getElementById('site-preloader');
+    if (!preloader) return;
+
+    const root = document.documentElement;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (root.dataset.preloader === 'skip' || reducedMotion) {
+      preloader.remove();
+      root.classList.remove('preloader-lock');
+      return;
+    }
+
+    try {
+      sessionStorage.setItem('alvainds_preloader_seen', '1');
+    } catch {
+      // ignore storage errors
+    }
+
+    const valueEl = preloader.querySelector('.preloader-value');
+    const barEl = preloader.querySelector('.preloader-bar-fill');
+
+    const COUNT_DURATION = 450;
+    const FINISH_FAST_DURATION = 120;
+    const FINISH_LOAD_DURATION = 120;
+    const HOLD_DURATION = 120;
+    const EXIT_REMOVE_DELAY = 480;
+    const FAILSAFE_TIMEOUT = 2000;
+
+    let progress = 0;
+    let phase = 'counting'; // 'counting' | 'creeping' | 'finishing' | 'done'
+    let loaded = document.readyState === 'complete';
+    let finishStartTime = 0;
+    let finishStartValue = 0;
+    let finishDuration = FINISH_FAST_DURATION;
+    let rafId = 0;
+    let failsafeId = 0;
+
+    const startTime = performance.now();
+
+    function render(value) {
+      const clamped = Math.max(0, Math.min(100, value));
+      const rounded = Math.round(clamped);
+      if (valueEl) valueEl.textContent = String(rounded);
+      preloader.setAttribute('aria-valuenow', String(rounded));
+      if (barEl) barEl.style.transform = `scaleX(${(clamped / 100).toFixed(4)})`;
+    }
+
+    function beginFinish(now, duration) {
+      if (phase === 'finishing' || phase === 'done') return;
+      phase = 'finishing';
+      finishStartTime = now;
+      finishStartValue = progress;
+      finishDuration = duration;
+    }
+
+    function complete() {
+      if (phase === 'done') return;
+      phase = 'done';
+      if (rafId) cancelAnimationFrame(rafId);
+      if (failsafeId) clearTimeout(failsafeId);
+      window.removeEventListener('load', onLoad);
+      render(100);
+
+      setTimeout(() => {
+        preloader.classList.add('is-exiting');
+        root.classList.remove('preloader-lock');
+        setTimeout(() => {
+          preloader.remove();
+        }, EXIT_REMOVE_DELAY);
+      }, HOLD_DURATION);
+    }
+
+    function onLoad() {
+      loaded = true;
+      if (phase === 'creeping') {
+        beginFinish(performance.now(), FINISH_LOAD_DURATION);
+      }
+    }
+
+    if (!loaded) {
+      window.addEventListener('load', onLoad, { once: true });
+    }
+
+    failsafeId = window.setTimeout(() => {
+      loaded = true;
+      beginFinish(performance.now(), FINISH_LOAD_DURATION);
+    }, FAILSAFE_TIMEOUT);
+
+    function tick(now) {
+      if (phase === 'done') return;
+
+      if (phase === 'counting') {
+        const t = Math.min(1, (now - startTime) / COUNT_DURATION);
+        const eased = 1 - Math.pow(1 - t, 3);
+        progress = eased * 90;
+        render(progress);
+
+        if (t >= 1) {
+          if (loaded) {
+            beginFinish(now, FINISH_FAST_DURATION);
+          } else {
+            phase = 'creeping';
+          }
+        }
+      } else if (phase === 'creeping') {
+        progress += (99 - progress) * 0.04;
+        if (progress > 99) progress = 99;
+        render(progress);
+        if (loaded) {
+          beginFinish(now, FINISH_LOAD_DURATION);
+        }
+      } else if (phase === 'finishing') {
+        const t = Math.min(1, (now - finishStartTime) / finishDuration);
+        const eased = 1 - Math.pow(1 - t, 3);
+        progress = finishStartValue + (100 - finishStartValue) * eased;
+        render(progress);
+        if (t >= 1) {
+          complete();
+          return;
+        }
+      }
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    rafId = requestAnimationFrame(tick);
+  })();
+</script>

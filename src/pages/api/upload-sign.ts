@@ -1,59 +1,51 @@
 import type { APIRoute } from 'astro';
 import { isAdminRequest } from '../../lib/auth';
-import {
-  generateCloudinarySignature,
-  isAllowedMimeType,
-  MAX_UPLOAD_BYTES,
-} from '../../lib/cloudinary';
+import { generateCloudinarySignature } from '../../lib/cloudinary';
 import { getEnv } from '../../lib/env';
 import { jsonError, jsonOk } from '../../lib/http';
+import { getFirstZodMessage, uploadSignSchema } from '../../lib/schemas';
 
 export const POST: APIRoute = async ({ request }) => {
   const env = getEnv();
   if (!(await isAdminRequest(request, env.SESSION_SECRET))) {
-    return jsonError('UNAUTHORIZED', 'Sesi admin tidak valid atau belum login.', 401);
+    return jsonError('UNAUTHORIZED', 'Invalid admin session or not signed in.', 401);
   }
 
   if (!env.CLOUDINARY_CLOUD_NAME || !env.CLOUDINARY_API_KEY || !env.CLOUDINARY_API_SECRET) {
     return jsonError(
       'CLOUDINARY_NOT_CONFIGURED',
-      'Kredensial Cloudinary belum dikonfigurasi.',
+      'Cloudinary credentials are not configured.',
       503
     );
   }
 
-  let body: Record<string, unknown>;
+  let rawBody: unknown;
   try {
-    body = (await request.json()) as Record<string, unknown>;
+    rawBody = await request.json();
   } catch {
-    return jsonError('INVALID_JSON', 'Payload JSON tidak valid.', 400);
+    return jsonError('INVALID_JSON', 'Invalid JSON payload.', 400);
   }
 
-  const mimeType = typeof body.mimeType === 'string' ? body.mimeType.trim() : '';
-  const fileSize = typeof body.fileSize === 'number' ? body.fileSize : 0;
-  const folder = typeof body.folder === 'string' && body.folder.trim()
-    ? body.folder.trim()
-    : 'portfolio';
-
-  if (!isAllowedMimeType(mimeType)) {
-    return jsonError(
-      'UNSUPPORTED_MEDIA_TYPE',
-      'Tipe file tidak diizinkan. Gunakan JPEG, PNG, WebP, atau PDF.',
-      400
-    );
+  const parsed = uploadSignSchema.safeParse(rawBody);
+  if (!parsed.success) {
+    const firstIssue = parsed.error.issues[0];
+    const code = firstIssue?.path[0] === 'mimeType'
+      ? 'UNSUPPORTED_MEDIA_TYPE'
+      : firstIssue?.path[0] === 'fileSize'
+        ? 'FILE_TOO_LARGE'
+        : 'VALIDATION_ERROR';
+    return jsonError(code, getFirstZodMessage(parsed.error), 400);
   }
 
-  if (!Number.isFinite(fileSize) || fileSize <= 0 || fileSize > MAX_UPLOAD_BYTES) {
-    return jsonError(
-      'FILE_TOO_LARGE',
-      'Ukuran file harus antara 1 byte hingga 5 MB.',
-      400
-    );
-  }
+  const { folder, mimeType } = parsed.data;
 
   const timestamp = Math.floor(Date.now() / 1000);
+  const allowedFormats = mimeType === 'application/pdf' ? undefined : 'jpg,jpeg,png,webp';
+  const signatureParams: Record<string, string | number> = allowedFormats
+    ? { allowed_formats: allowedFormats, folder, timestamp }
+    : { folder, timestamp };
   const signature = await generateCloudinarySignature(
-    { folder, timestamp },
+    signatureParams,
     env.CLOUDINARY_API_SECRET
   );
 
@@ -63,5 +55,6 @@ export const POST: APIRoute = async ({ request }) => {
     apiKey: env.CLOUDINARY_API_KEY,
     cloudName: env.CLOUDINARY_CLOUD_NAME,
     folder,
+    ...(allowedFormats ? { allowedFormats } : {}),
   });
 };

@@ -12,7 +12,7 @@ export const GET: APIRoute = async () => {
       {
         status: 'error',
         db: 'unreachable',
-        reason: 'DATABASE_URL belum dikonfigurasi.',
+        reason: 'DATABASE_URL is not configured.',
       },
       503,
       noCacheHeaders
@@ -28,7 +28,7 @@ export const GET: APIRoute = async () => {
       {
         status: 'error',
         db: 'unreachable',
-        reason: 'Koneksi database gagal.',
+        reason: 'Database connection failed.',
       },
       503,
       noCacheHeaders

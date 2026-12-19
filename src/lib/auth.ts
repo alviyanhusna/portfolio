@@ -1,5 +1,5 @@
 export const SESSION_COOKIE_NAME = 'portfolio_session';
-const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 hari
+const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 days
 
 function hexToBytes(hex: string): Uint8Array {
   const bytes = new Uint8Array(hex.length / 2);
@@ -100,7 +100,11 @@ export function parseCookie(cookieHeader: string | null, name: string): string |
   for (const item of cookies) {
     const [k, ...rest] = item.trim().split('=');
     if (k === name) {
-      return decodeURIComponent(rest.join('='));
+      try {
+        return decodeURIComponent(rest.join('='));
+      } catch {
+        return undefined;
+      }
     }
   }
   return undefined;
@@ -111,14 +115,23 @@ export async function isAdminRequest(request: Request, sessionSecret: string): P
   return verifySessionToken(token, sessionSecret);
 }
 
-export function buildSessionCookieHeader(token: string, requestUrl: string): string {
-  const isHttps = requestUrl.startsWith('https://');
-  const securePart = isHttps ? '; Secure' : '';
+function isSecureRequest(requestOrUrl: Request | string): boolean {
+  if (typeof requestOrUrl === 'string') {
+    return requestOrUrl.startsWith('https://');
+  }
+  if (requestOrUrl.url.startsWith('https://')) {
+    return true;
+  }
+  const fwdProto = requestOrUrl.headers.get('x-forwarded-proto')?.split(',')[0]?.trim().toLowerCase();
+  return fwdProto === 'https';
+}
+
+export function buildSessionCookieHeader(token: string, requestOrUrl: Request | string): string {
+  const securePart = isSecureRequest(requestOrUrl) ? '; Secure' : '';
   return `${SESSION_COOKIE_NAME}=${encodeURIComponent(token)}; HttpOnly; Path=/; SameSite=Lax; Max-Age=${SESSION_MAX_AGE_SECONDS}${securePart}`;
 }
 
-export function buildClearSessionCookieHeader(requestUrl: string): string {
-  const isHttps = requestUrl.startsWith('https://');
-  const securePart = isHttps ? '; Secure' : '';
+export function buildClearSessionCookieHeader(requestOrUrl: Request | string): string {
+  const securePart = isSecureRequest(requestOrUrl) ? '; Secure' : '';
   return `${SESSION_COOKIE_NAME}=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0${securePart}`;
 }

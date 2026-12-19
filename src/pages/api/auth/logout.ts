@@ -6,6 +6,6 @@ export const POST: APIRoute = async ({ request }) => {
   return jsonOk(
     { authenticated: false },
     200,
-    { 'Set-Cookie': buildClearSessionCookieHeader(request.url) }
+    { 'Set-Cookie': buildClearSessionCookieHeader(request) }
   );
 };

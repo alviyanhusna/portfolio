@@ -1,6 +1,11 @@
 ---
+import '@fontsource-variable/plus-jakarta-sans';
+import '@fontsource-variable/jetbrains-mono';
 import '../styles/global.css';
+import { ArrowUp, Menu, Moon, Sun, X } from 'lucide-astro';
+import Preloader from '../components/Preloader.astro';
 import { getEnv } from '../lib/env';
+import { getTechIconPath } from '../lib/icons';
 
 interface Props {
   title?: string;
@@ -8,47 +13,100 @@ interface Props {
   path?: string;
   noindex?: boolean;
   image?: string;
+  ogType?: 'website' | 'article';
+  jsonLdExtra?: Record<string, unknown>[];
+  showProjectsNav?: boolean;
+  showPreloader?: boolean;
+  wide?: boolean;
 }
 
 const env = getEnv();
 const {
-  title = 'Alviyan Dhafin Husna — Software Developer',
-  description = 'Personal software developer portfolio of Alviyan Dhafin Husna — full-stack web applications, PostgreSQL systems, and developer tools.',
+  title = 'alvainds — Software Developer Portfolio & Personal Hub',
+  description = 'Portfolio of Alviyan Dhafin Husna (alvainds) — full-stack web applications, PostgreSQL systems, client-side web tools, and curated tech radar.',
   path = '/',
   noindex = false,
   image,
+  ogType = 'website',
+  jsonLdExtra = [],
+  showProjectsNav = true,
+  showPreloader = !noindex,
+  wide = false,
 } = Astro.props;
 
 const canonicalUrl = new URL(path, env.PUBLIC_SITE_URL).toString();
 const siteOrigin = new URL(env.PUBLIC_SITE_URL).origin;
 const resolvedImage = image || new URL('/og-image.png', env.PUBLIC_SITE_URL).toString();
+const containerClass = wide ? 'container container-wide' : 'container';
+const githubIconPath = getTechIconPath('GitHub');
+
 const sameAsLinks = ['https://github.com/alviyanhusna'];
 if (env.PUBLIC_LINKEDIN_URL) {
   sameAsLinks.push(env.PUBLIC_LINKEDIN_URL);
 }
+
+const footerServices = [
+  'Full-stack web applications',
+  'Backend APIs & system design',
+  'PostgreSQL schema & query tuning',
+  'Admin dashboards & internal tools',
+  'Browser-based developer utilities',
+  'Dockerized dev environments',
+  'Cloud & serverless deployments',
+  'Performance & architecture reviews',
+];
+
+const footerInterests = [
+  'Minimalist interfaces',
+  'Systems architecture',
+  'Database engineering',
+  'Developer tooling & CLI',
+  'AI coding workflows',
+  'Open-source software',
+  'Anime & gacha ecosystems',
+];
+
 const jsonLd = !noindex
   ? {
       '@context': 'https://schema.org',
       '@graph': [
         {
           '@type': 'Person',
-          name: 'Alviyan Dhafin Husna',
+          '@id': `${siteOrigin}/#person`,
+          name: 'alvainds',
           url: siteOrigin,
           jobTitle: 'Software Developer',
+          description,
+          knowsAbout: [
+            'Astro',
+            'TypeScript',
+            'JavaScript',
+            'Node.js',
+            'PHP',
+            'Python',
+            'PostgreSQL',
+            'Docker',
+            'Vercel',
+            'Cloudflare',
+          ],
           sameAs: sameAsLinks,
         },
         {
           '@type': 'WebSite',
-          name: 'Alviyan Dhafin Husna — Portofolio',
+          '@id': `${siteOrigin}/#website`,
+          name: 'alvainds — Personal Tech Hub',
           url: siteOrigin,
+          inLanguage: 'en-US',
+          publisher: { '@id': `${siteOrigin}/#person` },
         },
+        ...jsonLdExtra,
       ],
     }
   : null;
 ---
 
 <!doctype html>
-<html lang="id">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -56,10 +114,12 @@ const jsonLd = !noindex
     <meta name="description" content={description} />
     <link rel="canonical" href={canonicalUrl} />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="theme-color" content="#0b0f17" />
+    <meta name="theme-color" id="meta-theme-color" content="#000000" />
     {noindex && <meta name="robots" content="noindex, nofollow" />}
 
-    <meta property="og:type" content="website" />
+    <meta property="og:type" content={ogType} />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:site_name" content="alvainds" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonicalUrl} />
@@ -74,48 +134,157 @@ const jsonLd = !noindex
     {jsonLd && (
       <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />
     )}
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('theme');
+        const theme = saved === 'light' ? 'light' : 'dark';
+        document.documentElement.dataset.theme = theme;
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) meta.setAttribute('content', theme === 'light' ? '#ffffff' : '#000000');
+      } catch {
+        document.documentElement.dataset.theme = 'dark';
+      }
+    </script>
+    {showPreloader && (
+      <>
+        <script is:inline>
+          try {
+            const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const navEntry = performance.getEntriesByType?.('navigation')?.[0];
+            const isHomeReload =
+              navEntry && navEntry.type === 'reload' && window.location.pathname === '/';
+            const seen = sessionStorage.getItem('alvainds_preloader_seen') === '1';
+            if (reduced || (seen && !isHomeReload)) {
+              document.documentElement.dataset.preloader = 'skip';
+            } else {
+              document.documentElement.classList.add('preloader-lock');
+            }
+          } catch {
+            document.documentElement.classList.add('preloader-lock');
+          }
+        </script>
+        <noscript><style>#site-preloader{display:none!important}</style></noscript>
+      </>
+    )}
   </head>
-  <body>
+  <body id="top">
+    {showPreloader && <Preloader />}
+    <a class="skip-link" href="#main-content">Skip to main content</a>
     <header class="site-header">
-      <div class="container nav-bar">
-        <a class="brand" href="/">Alviyan Dhafin Husna</a>
-        <button
-          id="mobile-nav-toggle"
-          class="nav-toggle"
-          type="button"
-          aria-expanded="false"
-          aria-controls="site-nav"
-          aria-label="Toggle navigasi"
-        >
-          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-            <path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-          </svg>
-        </button>
-        <nav id="site-nav" class="nav-links">
-          <a href="/#tentang">Tentang</a>
-          <a href="/#keahlian">Keahlian</a>
-          <a href="/#proyek">Proyek</a>
-          <a href="/#kontak">Kontak</a>
-          <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <div class={`${containerClass} nav-bar`}>
+        <a class="brand" href="/">
+          <span class="brand-dot" aria-hidden="true"></span>
+          alvainds
+        </a>
+        <nav id="site-nav" class="nav-links" aria-label="Main navigation">
+          {showProjectsNav && <a href="/#projects" data-nav-section="projects">Projects</a>}
+          <a href="/tools">Tools</a>
+          <a href="/radar">Radar</a>
+          <a href="/#skills" data-nav-section="skills">Skills</a>
+          <a href="/#about" data-nav-section="about">About</a>
+          <a href="/#contact" data-nav-section="contact">Contact</a>
         </nav>
+        <div class="nav-controls">
+          <a
+            class="nav-icon-link"
+            href="https://github.com/alviyanhusna"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="GitHub profile"
+            title="GitHub"
+          >
+            {githubIconPath && (
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true">
+                <path d={githubIconPath} />
+              </svg>
+            )}
+          </a>
+          <button
+            id="theme-toggle"
+            class="theme-toggle"
+            type="button"
+            aria-label="Switch to light mode"
+            aria-pressed="false"
+            title="Toggle light/dark theme"
+          >
+            <Sun size={17} stroke-width={1.8} class="theme-icon-sun" aria-hidden="true" />
+            <Moon size={17} stroke-width={1.8} class="theme-icon-moon" aria-hidden="true" />
+          </button>
+          <button
+            id="mobile-nav-toggle"
+            class="nav-toggle"
+            type="button"
+            aria-expanded="false"
+            aria-controls="site-nav"
+            aria-label="Toggle navigation"
+          >
+            <Menu size={20} stroke-width={1.8} class="nav-toggle-open" aria-hidden="true" />
+            <X size={20} stroke-width={1.8} class="nav-toggle-close" aria-hidden="true" />
+          </button>
+        </div>
       </div>
     </header>
 
-    <main class="container">
+    <main id="main-content" class={containerClass}>
       <slot />
     </main>
 
     <footer class="site-footer">
-      <div class="container footer-inner">
-        <span>&copy; 2026 Alviyan Dhafin Husna</span>
-        <div class="btn-group">
-          {env.PUBLIC_LINKEDIN_URL && (
-            <a href={env.PUBLIC_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
-              LinkedIn
+      <div class={containerClass}>
+        {!noindex && (
+          <div class="footer-main">
+            <div class="footer-columns">
+              <div class="footer-col">
+                <h2 class="footer-col-title">Services</h2>
+                <ul class="footer-list">
+                  {footerServices.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </div>
+              <div class="footer-col">
+                <h2 class="footer-col-title">Interests</h2>
+                <ul class="footer-list">
+                  {footerInterests.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+            <p class="footer-cta">
+              For new projects, or a second look at an existing one &mdash;{' '}
+              {env.PUBLIC_CONTACT_EMAIL ? (
+                <a class="footer-cta-link" href={`mailto:${env.PUBLIC_CONTACT_EMAIL}`}>
+                  {env.PUBLIC_CONTACT_EMAIL}
+                </a>
+              ) : (
+                <a class="footer-cta-link" href="/#contact">
+                  send a message
+                </a>
+              )}
+            </p>
+          </div>
+        )}
+        <div class="footer-bottom">
+          <span class="footer-copy">&copy; 2026 Designed &amp; Coded by Alviyan Dhafin Husna</span>
+          <div class="footer-socials">
+            {env.PUBLIC_LINKEDIN_URL && (
+              <a href={env.PUBLIC_LINKEDIN_URL} target="_blank" rel="noopener noreferrer">
+                LinkedIn
+              </a>
+            )}
+            {env.PUBLIC_CV_URL && (
+              <a href={env.PUBLIC_CV_URL} target="_blank" rel="noopener noreferrer">
+                CV
+              </a>
+            )}
+            <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
+              GitHub
             </a>
-          )}
-          <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
-            github.com/alviyanhusna
+          </div>
+          <a id="footer-back-to-top" class="footer-top-link" href="#top">
+            <ArrowUp size={13} stroke-width={1.8} aria-hidden="true" />
+            <span>back to top</span>
           </a>
         </div>
       </div>
@@ -137,6 +306,87 @@ const jsonLd = !noindex
           navToggle?.setAttribute('aria-expanded', 'false');
         });
       });
+
+      document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && siteNav?.classList.contains('is-open')) {
+          siteNav.classList.remove('is-open');
+          navToggle?.setAttribute('aria-expanded', 'false');
+          navToggle?.focus();
+        }
+      });
+
+      document.addEventListener('click', (event) => {
+        if (!siteNav?.classList.contains('is-open')) return;
+        const target = event.target;
+        if (target instanceof Node && !siteNav.contains(target) && !navToggle?.contains(target)) {
+          siteNav.classList.remove('is-open');
+          navToggle?.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      if (window.location.pathname === '/' && 'IntersectionObserver' in window) {
+        const navSectionLinks = Array.from(document.querySelectorAll('#site-nav a[data-nav-section]'));
+        const observedSections = navSectionLinks
+          .map((link) => document.getElementById(link.getAttribute('data-nav-section') || ''))
+          .filter(Boolean);
+
+        if (observedSections.length > 0) {
+          const observer = new IntersectionObserver(
+            (entries) => {
+              for (const entry of entries) {
+                if (!entry.isIntersecting) continue;
+                const activeId = entry.target.id;
+                navSectionLinks.forEach((link) => {
+                  link.classList.toggle('is-active', link.getAttribute('data-nav-section') === activeId);
+                });
+              }
+            },
+            { rootMargin: '-25% 0px -60% 0px', threshold: 0.05 }
+          );
+          observedSections.forEach((sec) => sec && observer.observe(sec));
+        }
+      }
+
+      document.getElementById('footer-back-to-top')?.addEventListener('click', (event) => {
+        event.preventDefault();
+        window.scrollTo({
+          top: 0,
+          behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+        });
+      });
+
+      const themeToggle = document.getElementById('theme-toggle');
+      const metaThemeColor = document.getElementById('meta-theme-color');
+
+      function syncThemeButton(theme) {
+        if (!themeToggle) return;
+        const isLight = theme === 'light';
+        themeToggle.setAttribute('aria-pressed', String(isLight));
+        themeToggle.setAttribute('aria-label', isLight ? 'Switch to dark mode' : 'Switch to light mode');
+      }
+
+      syncThemeButton(document.documentElement.dataset.theme === 'light' ? 'light' : 'dark');
+
+      themeToggle?.addEventListener('click', () => {
+        const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        const next = current === 'light' ? 'dark' : 'light';
+        document.documentElement.dataset.theme = next;
+        try {
+          localStorage.setItem('theme', next);
+        } catch {
+          // ignore storage errors
+        }
+        metaThemeColor?.setAttribute('content', next === 'light' ? '#ffffff' : '#000000');
+        syncThemeButton(next);
+      });
     </script>
+
+    {!noindex && env.PUBLIC_CF_ANALYTICS_TOKEN && (
+      <script
+        defer
+        src="https://static.cloudflareinsights.com/beacon.min.js"
+        data-cf-beacon={JSON.stringify({ token: env.PUBLIC_CF_ANALYTICS_TOKEN })}
+      ></script>
+    )}
   </body>
 </html>

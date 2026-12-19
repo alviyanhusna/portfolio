@@ -1,0 +1,131 @@
+---
+import { ArrowLeft, ArrowRight, ArrowUpRight } from 'lucide-astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="News & Update Radar — alvainds"
+  description="Curated personal radar for anime & gacha updates, AI & LLM releases, and GitHub developer notes."
+  path="/radar"
+  showPreloader={false}
+>
+  <section class="tools-page-header">
+    <a class="back-link" href="/">
+      <ArrowLeft size={15} stroke-width={1.8} aria-hidden="true" />
+      Back to Portfolio
+    </a>
+    <h1>News &amp; Update Radar</h1>
+    <p class="hub-lead">
+      A separate, low-maintenance space for topics I follow outside client work&mdash;anime &amp;
+      gacha updates, AI &amp; LLM tooling, and notable GitHub engineering references.
+    </p>
+  </section>
+
+  <section class="section-block" aria-label="Curated radar channels">
+    <div class="radar-grid">
+      <article class="radar-column">
+        <div class="radar-head">
+          <h2>Anime &amp; Gacha</h2>
+          <span class="cat-pill cat-anime-gacha">3 Topics</span>
+        </div>
+        <ul class="radar-list">
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">Gacha Releases &amp; Patches</span>
+            </div>
+            <p class="radar-item-desc">Version update summaries, developer livestreams, and gacha game maintenance notes.</p>
+          </li>
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">Seasonal Anime News</span>
+            </div>
+            <p class="radar-item-desc">New adaptation announcements, airing schedules, and trailers for the current season.</p>
+          </li>
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">Event &amp; Banner Tracker</span>
+            </div>
+            <p class="radar-item-desc">Banner schedules and community events from selected RSS/API sources.</p>
+          </li>
+        </ul>
+        <div class="radar-foot">
+          <span>Curated feed &middot; Personal notes</span>
+        </div>
+      </article>
+
+      <article class="radar-column">
+        <div class="radar-head">
+          <h2>AI &amp; LLM News</h2>
+          <span class="cat-pill cat-ai">3 Topics</span>
+        </div>
+        <ul class="radar-list">
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">New AI Models &amp; Releases</span>
+            </div>
+            <p class="radar-item-desc">Tracking open-weights model releases, new benchmarks, and AI provider API updates.</p>
+          </li>
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">Agent &amp; Coding Tools</span>
+            </div>
+            <p class="radar-item-desc">Updates on MCP, CLI coding agents, and developer automation workflows.</p>
+          </li>
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">AI Research &amp; Blog Digests</span>
+            </div>
+            <p class="radar-item-desc">Curated technical articles from engineering blogs, Hugging Face, and Hacker News.</p>
+          </li>
+        </ul>
+        <div class="radar-foot">
+          <span>Curated feed &middot; Personal notes</span>
+        </div>
+      </article>
+
+      <article class="radar-column">
+        <div class="radar-head">
+          <h2>GitHub &amp; Skills</h2>
+          <span class="cat-pill cat-dev">3 Topics</span>
+        </div>
+        <ul class="radar-list">
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">Trending Repos &amp; Open Source</span>
+            </div>
+            <p class="radar-item-desc">Highlights of interesting repositories, starter kits, and new web libraries.</p>
+          </li>
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">Dev Skills &amp; Workflows</span>
+            </div>
+            <p class="radar-item-desc">Agent skills, configuration templates, and terminal productivity tips.</p>
+          </li>
+          <li class="radar-item">
+            <div class="radar-item-top">
+              <span class="radar-item-title">Architecture &amp; DB Notes</span>
+            </div>
+            <p class="radar-item-desc">PostgreSQL best practices, indexing, Docker deployment, and edge caching.</p>
+          </li>
+        </ul>
+        <div class="radar-foot">
+          <span>GitHub Profile</span>
+          <a href="https://github.com/alviyanhusna" target="_blank" rel="noopener noreferrer">
+            alviyanhusna
+            <ArrowUpRight size={13} stroke-width={1.8} aria-hidden="true" />
+          </a>
+        </div>
+      </article>
+    </div>
+
+    <div class="btn-group" style="margin-top: 1.5rem;">
+      <a class="btn btn-secondary" href="/tools">
+        Explore Web Tools
+        <ArrowRight size={15} stroke-width={1.8} aria-hidden="true" />
+      </a>
+      <a class="btn btn-secondary" href="/#projects">
+        View Projects
+      </a>
+    </div>
+  </section>
+</BaseLayout>

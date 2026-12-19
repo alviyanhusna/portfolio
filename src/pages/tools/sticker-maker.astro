@@ -1,0 +1,924 @@
+---
+import { ArrowLeft, Download, Info, Link2, Music, RotateCcw, Sparkles, Upload } from 'lucide-astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+
+<BaseLayout
+  title="WA Sticker Studio — alvainds"
+  description="Create WhatsApp stickers (.webp) and sound sticker clips (.mp4 + audio) in your browser with crop, FPS, duration trim, border, and resolution controls."
+  path="/tools/sticker-maker"
+  showPreloader={false}
+>
+  <section class="tools-page-header">
+    <a class="back-link" href="/tools">
+      <ArrowLeft size={15} stroke-width={1.8} aria-hidden="true" />
+      Back to Web Tools
+    </a>
+    <h1>WA Sticker Studio</h1>
+    <p class="hub-lead">
+      Upload an image, GIF, or video (or paste a direct link), crop it interactively, trim duration,
+      tune FPS &amp; resolution, add an optional border, and export directly in your browser.
+    </p>
+  </section>
+
+  <div class="tools-info-banner" role="note">
+    <Info size={16} stroke-width={1.8} aria-hidden="true" />
+    <span>
+      Official WhatsApp <code>.webp</code> stickers do not support audio by specification. Use
+      <strong>Sound Sticker Clip (.mp4)</strong> to keep or attach audio, or export the trimmed
+      audio track as a voice note (<code>.ogg</code> / <code>.mp3</code>).
+    </span>
+  </div>
+
+  <section class="tools-workspace" aria-label="Sticker editor workspace">
+    <div class="tool-panel">
+      <div class="tool-panel-head">
+        <h2>1. Source &amp; Crop</h2>
+        <button id="btn-reset-crop" class="btn btn-secondary btn-sm" type="button" disabled>
+          <RotateCcw size={14} stroke-width={1.8} aria-hidden="true" />
+          Reset Crop
+        </button>
+      </div>
+
+      <label id="dropzone" class="dropzone" for="media-file-input">
+        <Upload size={22} stroke-width={1.8} aria-hidden="true" />
+        <span class="dropzone-title">Drop image, GIF, or video here, or click to browse</span>
+        <span class="dropzone-sub">JPG, PNG, WebP, GIF, MP4, WebM &middot; Processed 100% locally</span>
+        <input
+          id="media-file-input"
+          type="file"
+          accept="image/*,video/*,.gif"
+          class="sr-only"
+        />
+      </label>
+
+      <div class="url-fetch-row">
+        <div class="url-input-wrap">
+          <Link2 size={15} stroke-width={1.8} aria-hidden="true" />
+          <input
+            id="media-url-input"
+            type="url"
+            placeholder="Paste direct image/video URL (e.g. https://.../clip.mp4)"
+            autocomplete="off"
+          />
+        </div>
+        <button id="btn-fetch-url" class="btn btn-secondary btn-sm" type="button">
+          Fetch URL
+        </button>
+      </div>
+
+      <div id="source-status" class="tool-status-line" aria-live="polite"></div>
+
+      <div id="preview-wrapper" class="crop-wrapper" hidden>
+        <div id="crop-stage" class="crop-stage">
+          <img id="preview-img" alt="Sticker source preview" draggable="false" hidden />
+          <video id="preview-video" playsinline muted loop controls hidden></video>
+          <div id="crop-box" class="crop-box" role="application" aria-label="Interactive crop region">
+            <span class="crop-handle crop-handle-se" data-handle="se" aria-hidden="true"></span>
+          </div>
+        </div>
+        <div class="aspect-bar" role="group" aria-label="Crop aspect presets">
+          <button class="filter-pill is-active" type="button" data-aspect="1:1" aria-pressed="true">1:1 Square</button>
+          <button class="filter-pill" type="button" data-aspect="free" aria-pressed="false">Free</button>
+          <button class="filter-pill" type="button" data-aspect="4:5" aria-pressed="false">4:5</button>
+          <button class="filter-pill" type="button" data-aspect="16:9" aria-pressed="false">16:9</button>
+          <button class="filter-pill" type="button" data-aspect="9:16" aria-pressed="false">9:16</button>
+        </div>
+        <p id="source-meta" class="tool-meta-line"></p>
+      </div>
+
+      <div class="audio-attach-box">
+        <div class="audio-attach-head">
+          <span class="audio-attach-label">
+            <Music size={15} stroke-width={1.8} aria-hidden="true" />
+            Optional Audio Track (for Sound Clip mode)
+          </span>
+          <button id="btn-clear-audio" class="btn btn-secondary btn-sm" type="button" hidden>
+            Clear
+          </button>
+        </div>
+        <div class="audio-attach-row">
+          <input id="audio-file-input" type="file" accept="audio/*,.mp3,.wav,.ogg,.m4a" />
+          <span id="audio-file-label" class="tool-meta-line">No extra audio attached (uses video audio if available).</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="tool-panel">
+      <div class="tool-panel-head">
+        <h2>2. Export Settings</h2>
+      </div>
+
+      <div class="field-group">
+        <span class="field-label">Output Mode</span>
+        <div class="segmented-control" role="group" aria-label="Output mode">
+          <button id="mode-webp" class="seg-btn is-active" type="button" data-mode="webp" aria-pressed="true">
+            WhatsApp Sticker (.webp)
+          </button>
+          <button id="mode-mp4" class="seg-btn" type="button" data-mode="mp4" aria-pressed="false">
+            Sound Sticker Clip (.mp4)
+          </button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <span class="field-label">Resolution (px)</span>
+          <label class="inline-check">
+            <input id="lock-aspect" type="checkbox" checked />
+            Lock ratio
+          </label>
+        </div>
+        <div class="dim-row">
+          <input id="out-width" type="number" min="64" max="2048" value="512" aria-label="Output width" />
+          <span class="dim-sep">&times;</span>
+          <input id="out-height" type="number" min="64" max="2048" value="512" aria-label="Output height" />
+        </div>
+        <div class="preset-row">
+          <button class="preset-chip" type="button" data-res="512x512">512&times;512 (WA)</button>
+          <button class="preset-chip" type="button" data-res="720x720">720&times;720</button>
+          <button class="preset-chip" type="button" data-res="1080x1080">1080&times;1080</button>
+          <button class="preset-chip" type="button" data-res="original">Original</button>
+        </div>
+      </div>
+
+      <div id="motion-controls" class="field-group">
+        <span class="field-label">Duration &amp; FPS</span>
+        <div class="two-col-inputs">
+          <label class="compact-field">
+            <span>Start (s)</span>
+            <input id="trim-start" type="number" min="0" max="600" step="0.1" value="0" />
+          </label>
+          <label class="compact-field">
+            <span>Duration (s)</span>
+            <input id="trim-duration" type="number" min="0.5" max="30" step="0.5" value="6" />
+          </label>
+        </div>
+        <div class="range-row">
+          <label for="fps-slider">FPS</label>
+          <input id="fps-slider" type="range" min="5" max="30" step="1" value="12" />
+          <span id="fps-value" class="range-value">12 fps</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="range-row">
+          <label for="quality-slider">Quality</label>
+          <input id="quality-slider" type="range" min="25" max="100" step="1" value="75" />
+          <span id="quality-value" class="range-value">75%</span>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <div class="field-label-row">
+          <span class="field-label">Border &amp; Shape</span>
+          <label class="inline-check">
+            <input id="border-enabled" type="checkbox" checked />
+            Enable border
+          </label>
+        </div>
+        <div id="border-options" class="border-options-grid">
+          <div class="range-row">
+            <label for="border-width">Thickness</label>
+            <input id="border-width" type="range" min="0" max="32" step="1" value="12" />
+            <span id="border-width-value" class="range-value">12 px</span>
+          </div>
+          <div class="color-swatch-row">
+            <label class="color-picker-wrap">
+              <span>Color</span>
+              <input id="border-color" type="color" value="#ffffff" />
+            </label>
+            <div class="swatch-row" role="group" aria-label="Quick border colors">
+              <button class="swatch-btn" type="button" data-color="#ffffff" style="background:#ffffff" aria-label="White border"></button>
+              <button class="swatch-btn" type="button" data-color="#000000" style="background:#000000" aria-label="Black border"></button>
+              <button class="swatch-btn" type="button" data-color="#fbbf24" style="background:#fbbf24" aria-label="Amber border"></button>
+              <button class="swatch-btn" type="button" data-color="#4ade80" style="background:#4ade80" aria-label="Green border"></button>
+            </div>
+          </div>
+          <div class="preset-row" role="group" aria-label="Sticker shape">
+            <button class="preset-chip is-active" type="button" data-shape="rounded" aria-pressed="true">Rounded</button>
+            <button class="preset-chip" type="button" data-shape="square" aria-pressed="false">Square</button>
+            <button class="preset-chip" type="button" data-shape="circle" aria-pressed="false">Circle</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-group tool-actions">
+        <button id="btn-generate" class="btn btn-primary" type="button" disabled>
+          <Sparkles size={16} stroke-width={2} aria-hidden="true" />
+          Generate Sticker
+        </button>
+        <button id="btn-extract-ogg" class="btn btn-secondary btn-sm" type="button" disabled>
+          Extract Audio (.ogg)
+        </button>
+        <button id="btn-extract-mp3" class="btn btn-secondary btn-sm" type="button" disabled>
+          Extract Audio (.mp3)
+        </button>
+      </div>
+
+      <div id="progress-wrap" class="progress-wrap" hidden>
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-bar" style="width:0%"></div>
+        </div>
+        <p id="progress-text" class="tool-meta-line">Preparing...</p>
+      </div>
+
+      <div id="tool-error" class="alert alert-error" role="alert" hidden></div>
+
+      <div id="result-panel" class="result-panel" hidden>
+        <div class="tool-panel-head">
+          <h3>Output Preview</h3>
+          <span id="wa-badge" class="status-chip"></span>
+        </div>
+        <div class="result-preview-stage">
+          <img id="result-img" alt="Generated sticker preview" hidden />
+          <video id="result-video" controls loop playsinline hidden></video>
+          <audio id="result-audio" controls hidden></audio>
+        </div>
+        <p id="result-meta" class="result-meta"></p>
+        <a id="btn-download" class="btn btn-primary" download="sticker.webp" href="#">
+          <Download size={16} stroke-width={2} aria-hidden="true" />
+          Download Output
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    import { CropController, type AspectPreset } from '../../lib/tools/crop-controller';
+    import {
+      ensureEven,
+      fetchFile,
+      formatBytes,
+      getFileExt,
+      probeMediaHasAudio,
+      runFFmpegJob,
+      safeDeleteFile,
+    } from '../../lib/tools/ffmpeg-client';
+    import {
+      createBorderOverlayPng,
+      createShapeAlphaMaskPng,
+      renderImageToBlob,
+      type BorderShape,
+      type CropRect,
+    } from '../../lib/tools/media-canvas';
+
+    type OutputMode = 'webp' | 'mp4';
+
+    const mediaInput = document.getElementById('media-file-input') as HTMLInputElement;
+    const dropzone = document.getElementById('dropzone') as HTMLLabelElement;
+    const urlInput = document.getElementById('media-url-input') as HTMLInputElement;
+    const btnFetchUrl = document.getElementById('btn-fetch-url') as HTMLButtonElement;
+    const sourceStatus = document.getElementById('source-status') as HTMLDivElement;
+
+    const previewWrapper = document.getElementById('preview-wrapper') as HTMLDivElement;
+    const cropStage = document.getElementById('crop-stage') as HTMLDivElement;
+    const previewImg = document.getElementById('preview-img') as HTMLImageElement;
+    const previewVideo = document.getElementById('preview-video') as HTMLVideoElement;
+    const cropBox = document.getElementById('crop-box') as HTMLDivElement;
+    const sourceMeta = document.getElementById('source-meta') as HTMLParagraphElement;
+    const btnResetCrop = document.getElementById('btn-reset-crop') as HTMLButtonElement;
+
+    const audioInput = document.getElementById('audio-file-input') as HTMLInputElement;
+    const audioLabel = document.getElementById('audio-file-label') as HTMLSpanElement;
+    const btnClearAudio = document.getElementById('btn-clear-audio') as HTMLButtonElement;
+
+    const modeWebpBtn = document.getElementById('mode-webp') as HTMLButtonElement;
+    const modeMp4Btn = document.getElementById('mode-mp4') as HTMLButtonElement;
+    const outWidthInput = document.getElementById('out-width') as HTMLInputElement;
+    const outHeightInput = document.getElementById('out-height') as HTMLInputElement;
+    const lockAspectCheckbox = document.getElementById('lock-aspect') as HTMLInputElement;
+
+    const trimStartInput = document.getElementById('trim-start') as HTMLInputElement;
+    const trimDurationInput = document.getElementById('trim-duration') as HTMLInputElement;
+    const fpsSlider = document.getElementById('fps-slider') as HTMLInputElement;
+    const fpsValue = document.getElementById('fps-value') as HTMLSpanElement;
+    const qualitySlider = document.getElementById('quality-slider') as HTMLInputElement;
+    const qualityValue = document.getElementById('quality-value') as HTMLSpanElement;
+
+    const borderEnabled = document.getElementById('border-enabled') as HTMLInputElement;
+    const borderOptions = document.getElementById('border-options') as HTMLDivElement;
+    const borderWidthInput = document.getElementById('border-width') as HTMLInputElement;
+    const borderWidthValue = document.getElementById('border-width-value') as HTMLSpanElement;
+    const borderColorInput = document.getElementById('border-color') as HTMLInputElement;
+
+    const btnGenerate = document.getElementById('btn-generate') as HTMLButtonElement;
+    const btnExtractOgg = document.getElementById('btn-extract-ogg') as HTMLButtonElement;
+    const btnExtractMp3 = document.getElementById('btn-extract-mp3') as HTMLButtonElement;
+
+    const progressWrap = document.getElementById('progress-wrap') as HTMLDivElement;
+    const progressBar = document.getElementById('progress-bar') as HTMLDivElement;
+    const progressText = document.getElementById('progress-text') as HTMLParagraphElement;
+    const toolError = document.getElementById('tool-error') as HTMLDivElement;
+
+    const resultPanel = document.getElementById('result-panel') as HTMLDivElement;
+    const waBadge = document.getElementById('wa-badge') as HTMLSpanElement;
+    const resultImg = document.getElementById('result-img') as HTMLImageElement;
+    const resultVideo = document.getElementById('result-video') as HTMLVideoElement;
+    const resultAudio = document.getElementById('result-audio') as HTMLAudioElement;
+    const resultMeta = document.getElementById('result-meta') as HTMLParagraphElement;
+    const btnDownload = document.getElementById('btn-download') as HTMLAnchorElement;
+
+    let currentFile: File | null = null;
+    let currentKind: 'image' | 'gif' | 'video' | null = null;
+    let currentSourceUrl: string | null = null;
+    let currentResultUrl: string | null = null;
+    let attachedAudioFile: File | null = null;
+    let sourceWidth = 512;
+    let sourceHeight = 512;
+    let sourceDuration = 0;
+    let outputMode: OutputMode = 'webp';
+    let borderShape: BorderShape = 'rounded';
+    let cropRect: CropRect = { x: 0, y: 0, w: 1, h: 1 };
+    let aspectRatioForInputs = 1;
+
+    const cropper = new CropController(cropStage, cropBox, (rect) => {
+      cropRect = rect;
+    });
+    cropper.setAspect('1:1');
+
+    function setError(message: string | null): void {
+      if (!message) {
+        toolError.hidden = true;
+        toolError.textContent = '';
+        return;
+      }
+      toolError.textContent = message;
+      toolError.hidden = false;
+    }
+
+    function setProgress(active: boolean, ratio = 0, label = ''): void {
+      progressWrap.hidden = !active;
+      if (active) {
+        progressBar.style.width = `${Math.round(Math.max(0, Math.min(1, ratio)) * 100)}%`;
+        progressText.textContent = label || 'Processing...';
+      }
+    }
+
+    function updateActionButtons(): void {
+      const hasMedia = Boolean(currentFile && currentKind);
+      btnGenerate.disabled = !hasMedia;
+      btnResetCrop.disabled = !hasMedia;
+      const canExtractAudio = Boolean(attachedAudioFile || currentKind === 'video');
+      btnExtractOgg.disabled = !canExtractAudio;
+      btnExtractMp3.disabled = !canExtractAudio;
+      btnGenerate.lastChild!.textContent =
+        outputMode === 'mp4' ? ' Generate Sound Clip' : ' Generate Sticker';
+    }
+
+    function loadMediaFile(file: File): void {
+      setError(null);
+      if (currentSourceUrl) {
+        URL.revokeObjectURL(currentSourceUrl);
+      }
+      currentFile = file;
+      currentSourceUrl = URL.createObjectURL(file);
+
+      const mime = (file.type || '').toLowerCase();
+      const lowerName = file.name.toLowerCase();
+      if (mime.startsWith('video/') || /\.(mp4|webm|mov|mkv)$/.test(lowerName)) {
+        currentKind = 'video';
+      } else if (mime === 'image/gif' || lowerName.endsWith('.gif')) {
+        currentKind = 'gif';
+      } else {
+        currentKind = 'image';
+      }
+
+      previewWrapper.hidden = false;
+      previewImg.hidden = true;
+      previewVideo.hidden = true;
+      resultPanel.hidden = true;
+      sourceStatus.textContent = `Loaded: ${file.name} (${formatBytes(file.size)})`;
+
+      if (currentKind === 'video') {
+        previewVideo.src = currentSourceUrl;
+        previewVideo.hidden = false;
+        previewVideo.onloadedmetadata = () => {
+          sourceWidth = previewVideo.videoWidth || 512;
+          sourceHeight = previewVideo.videoHeight || 512;
+          sourceDuration = Number.isFinite(previewVideo.duration) ? previewVideo.duration : 0;
+          aspectRatioForInputs = sourceWidth / Math.max(1, sourceHeight);
+          cropper.setMediaAspect(sourceWidth, sourceHeight);
+          if (sourceDuration > 0) {
+            trimStartInput.value = '0';
+            trimDurationInput.value = String(Math.min(6, Math.max(0.5, Number(sourceDuration.toFixed(1)))));
+          }
+          sourceMeta.textContent = `${sourceWidth}×${sourceHeight}px · ${sourceDuration.toFixed(1)}s · ${formatBytes(file.size)}`;
+        };
+      } else {
+        previewImg.src = currentSourceUrl;
+        previewImg.hidden = false;
+        previewImg.onload = () => {
+          sourceWidth = previewImg.naturalWidth || 512;
+          sourceHeight = previewImg.naturalHeight || 512;
+          sourceDuration = 0;
+          aspectRatioForInputs = sourceWidth / Math.max(1, sourceHeight);
+          cropper.setMediaAspect(sourceWidth, sourceHeight);
+          sourceMeta.textContent = `${sourceWidth}×${sourceHeight}px · ${currentKind === 'gif' ? 'Animated GIF' : 'Static image'} · ${formatBytes(file.size)}`;
+        };
+      }
+
+      updateActionButtons();
+    }
+
+    async function fetchMediaFromUrl(): Promise<void> {
+      const url = urlInput.value.trim();
+      if (!url) {
+        setError('Please enter a direct image, GIF, or video URL.');
+        return;
+      }
+      setError(null);
+      btnFetchUrl.disabled = true;
+      sourceStatus.textContent = 'Fetching media from URL...';
+
+      try {
+        const res = await fetch('/api/tools/fetch-media', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url }),
+        });
+
+        if (!res.ok) {
+          const err = await res.json().catch(() => null);
+          throw new Error(err?.message || `Failed to fetch URL (HTTP ${res.status}).`);
+        }
+
+        const blob = await res.blob();
+        const headerName = res.headers.get('x-media-filename') || 'remote-media';
+        const file = new File([blob], headerName, { type: blob.type || 'application/octet-stream' });
+        loadMediaFile(file);
+      } catch (err) {
+        sourceStatus.textContent = '';
+        setError(err instanceof Error ? err.message : 'Could not fetch remote media.');
+      } finally {
+        btnFetchUrl.disabled = false;
+      }
+    }
+
+    function showResult(blob: Blob, filename: string, kind: 'image' | 'video' | 'audio', metaText: string, badgeText: string, badgeState: 'live' | 'warn' | 'plain'): void {
+      if (currentResultUrl) {
+        URL.revokeObjectURL(currentResultUrl);
+      }
+      currentResultUrl = URL.createObjectURL(blob);
+
+      resultImg.hidden = true;
+      resultVideo.hidden = true;
+      resultAudio.hidden = true;
+
+      if (kind === 'image') {
+        resultImg.src = currentResultUrl;
+        resultImg.hidden = false;
+      } else if (kind === 'video') {
+        resultVideo.src = currentResultUrl;
+        resultVideo.hidden = false;
+      } else {
+        resultAudio.src = currentResultUrl;
+        resultAudio.hidden = false;
+      }
+
+      waBadge.textContent = badgeText;
+      waBadge.className = 'status-chip';
+      if (badgeState === 'live') waBadge.classList.add('is-live');
+      if (badgeState === 'warn') waBadge.classList.add('is-warn');
+
+      resultMeta.textContent = metaText;
+      btnDownload.href = currentResultUrl;
+      btnDownload.download = filename;
+      resultPanel.hidden = false;
+      resultPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function getBorderSettings() {
+      return {
+        enabled: borderEnabled.checked,
+        width: Number.parseInt(borderWidthInput.value, 10) || 0,
+        color: borderColorInput.value || '#ffffff',
+        shape: borderShape,
+      };
+    }
+
+    function buildVideoFilterParts(targetW: number, targetH: number, fps: number): string {
+      const cw = cropRect.w.toFixed(5);
+      const ch = cropRect.h.toFixed(5);
+      const cx = cropRect.x.toFixed(5);
+      const cy = cropRect.y.toFixed(5);
+      return [
+        `crop=max(2\\,trunc(iw*${cw}/2)*2):max(2\\,trunc(ih*${ch}/2)*2):trunc(iw*${cx}/2)*2:trunc(ih*${cy}/2)*2`,
+        `scale=${targetW}:${targetH}:flags=lanczos`,
+        `fps=${fps}`,
+      ].join(',');
+    }
+
+    async function handleGenerate(): Promise<void> {
+      if (!currentFile || !currentKind) return;
+      setError(null);
+      btnGenerate.disabled = true;
+
+      const rawW = Number.parseInt(outWidthInput.value, 10) || 512;
+      const rawH = Number.parseInt(outHeightInput.value, 10) || 512;
+      const outW = outputMode === 'mp4' ? ensureEven(rawW, 512) : Math.max(64, Math.min(2048, rawW));
+      const outH = outputMode === 'mp4' ? ensureEven(rawH, 512) : Math.max(64, Math.min(2048, rawH));
+      const fps = Number.parseInt(fpsSlider.value, 10) || 12;
+      const quality = Number.parseInt(qualitySlider.value, 10) || 75;
+      const startSec = Math.max(0, Number.parseFloat(trimStartInput.value) || 0);
+      const durationSec = Math.max(0.5, Math.min(30, Number.parseFloat(trimDurationInput.value) || 6));
+      const border = getBorderSettings();
+
+      try {
+        // Fast path: static image -> WebP sticker via Canvas (instant, no WASM download needed)
+        if (currentKind === 'image' && outputMode === 'webp') {
+          setProgress(true, 0.5, 'Rendering static sticker...');
+          const blob = await renderImageToBlob(previewImg, {
+            crop: cropRect,
+            width: outW,
+            height: outH,
+            border,
+            format: 'image/webp',
+            quality: quality / 100,
+          });
+          const waReady = blob.size <= 100 * 1024;
+          showResult(
+            blob,
+            `sticker-${outW}x${outH}.webp`,
+            'image',
+            `${outW}×${outH}px · ${formatBytes(blob.size)} · Static WebP${waReady ? '' : ' (tip: lower quality to fit under 100 KB)'}`,
+            waReady ? 'WA Ready (≤100 KB)' : 'Over 100 KB',
+            waReady ? 'live' : 'warn'
+          );
+          return;
+        }
+
+        // FFmpeg WASM path: GIF/video WebP sticker OR MP4 sound sticker clip
+        setProgress(true, 0.05, 'Loading FFmpeg engine...');
+        const ext = getFileExt(currentFile.name, currentFile.type);
+        const inputName = `input.${ext}`;
+        const overlayName = 'border.png';
+        const maskName = 'mask.png';
+        const audioName = attachedAudioFile ? `audio.${getFileExt(attachedAudioFile.name, attachedAudioFile.type)}` : '';
+        const outputName = outputMode === 'mp4' ? 'output.mp4' : 'output.webp';
+
+        const borderPng = await createBorderOverlayPng(outW, outH, border);
+        const alphaMaskPng =
+          outputMode === 'webp' ? await createShapeAlphaMaskPng(outW, outH, border.shape) : null;
+
+        const blob = await runFFmpegJob(
+          async (ffmpeg) => {
+            await ffmpeg.writeFile(inputName, await fetchFile(currentFile!));
+            if (borderPng) await ffmpeg.writeFile(overlayName, borderPng);
+            if (alphaMaskPng) await ffmpeg.writeFile(maskName, alphaMaskPng);
+            if (attachedAudioFile && audioName) {
+              await ffmpeg.writeFile(audioName, await fetchFile(attachedAudioFile));
+            }
+
+            const args: string[] = [];
+            const isStaticToMp4 = currentKind === 'image' && outputMode === 'mp4';
+
+            if (isStaticToMp4) {
+              args.push('-loop', '1', '-t', String(durationSec), '-i', inputName);
+            } else {
+              if (startSec > 0) args.push('-ss', String(startSec));
+              args.push('-i', inputName);
+            }
+
+            let nextInputIdx = 1;
+            let borderInputIdx = -1;
+            let maskInputIdx = -1;
+            let audioInputIdx = -1;
+
+            if (borderPng) {
+              args.push('-i', overlayName);
+              borderInputIdx = nextInputIdx++;
+            }
+            if (alphaMaskPng) {
+              args.push('-i', maskName);
+              maskInputIdx = nextInputIdx++;
+            }
+            if (attachedAudioFile && audioName) {
+              if (startSec > 0 && currentKind === 'image') {
+                args.push('-ss', String(startSec));
+              }
+              args.push('-i', audioName);
+              audioInputIdx = nextInputIdx++;
+            }
+
+            let filter = `[0:v]${buildVideoFilterParts(outW, outH, fps)}[v0]`;
+            let lastVideoLabel = 'v0';
+            if (borderInputIdx >= 0) {
+              filter += `;[${lastVideoLabel}][${borderInputIdx}:v]overlay=0:0:format=auto[v1]`;
+              lastVideoLabel = 'v1';
+            }
+            if (maskInputIdx >= 0) {
+              filter += `;[${lastVideoLabel}][${maskInputIdx}:v]alphamerge[v2]`;
+              lastVideoLabel = 'v2';
+            }
+
+            if (outputMode === 'webp') {
+              args.push(
+                '-t',
+                String(durationSec),
+                '-filter_complex',
+                filter,
+                '-map',
+                `[${lastVideoLabel}]`,
+                '-vcodec',
+                'libwebp',
+                '-lossless',
+                '0',
+                '-compression_level',
+                '4',
+                '-q:v',
+                String(quality),
+                '-loop',
+                '0',
+                '-preset',
+                'default',
+                '-an',
+                '-vsync',
+                '0',
+                outputName
+              );
+            } else {
+              const hasSourceAudio =
+                audioInputIdx < 0 && currentKind === 'video'
+                  ? await probeMediaHasAudio(ffmpeg, inputName)
+                  : false;
+
+              const crf = Math.round(40 - (quality / 100) * 20);
+              args.push(
+                '-t',
+                String(durationSec),
+                '-filter_complex',
+                filter,
+                '-map',
+                `[${lastVideoLabel}]`
+              );
+
+              if (audioInputIdx >= 0) {
+                args.push('-map', `${audioInputIdx}:a:0`, '-c:a', 'aac', '-b:a', '96k', '-shortest');
+              } else if (hasSourceAudio) {
+                args.push('-map', '0:a:0?', '-c:a', 'aac', '-b:a', '96k', '-shortest');
+              } else {
+                args.push('-an');
+              }
+
+              args.push(
+                '-c:v',
+                'libx264',
+                '-pix_fmt',
+                'yuv420p',
+                '-preset',
+                'ultrafast',
+                '-crf',
+                String(crf),
+                '-movflags',
+                '+faststart',
+                outputName
+              );
+            }
+
+            setProgress(true, 0.15, outputMode === 'mp4' ? 'Encoding sound clip...' : 'Encoding animated sticker...');
+            const code = await ffmpeg.exec(args);
+            if (code !== 0) {
+              throw new Error(`FFmpeg exited with code ${code}. Try lowering resolution or duration.`);
+            }
+
+            const data = await ffmpeg.readFile(outputName);
+            const mime = outputMode === 'mp4' ? 'video/mp4' : 'image/webp';
+            return new Blob([new Uint8Array(data as Uint8Array)], { type: mime });
+          },
+          (msg) => setProgress(true, 0.1, msg),
+          (ratio) => setProgress(true, 0.15 + ratio * 0.85, `Encoding... ${Math.round(ratio * 100)}%`)
+        );
+
+        await runFFmpegJob(async (ffmpeg) => {
+          await safeDeleteFile(ffmpeg, inputName);
+          await safeDeleteFile(ffmpeg, overlayName);
+          await safeDeleteFile(ffmpeg, maskName);
+          if (audioName) await safeDeleteFile(ffmpeg, audioName);
+          await safeDeleteFile(ffmpeg, outputName);
+        });
+
+        if (outputMode === 'webp') {
+          const waReady = blob.size <= 500 * 1024;
+          showResult(
+            blob,
+            `sticker-${outW}x${outH}.webp`,
+            'image',
+            `${outW}×${outH}px · ${fps} fps · ${durationSec}s · ${formatBytes(blob.size)}${waReady ? '' : ' (tip: lower FPS, duration, or quality)'}`,
+            waReady ? 'WA Ready (≤500 KB)' : 'Over 500 KB',
+            waReady ? 'live' : 'warn'
+          );
+        } else {
+          showResult(
+            blob,
+            `sound-sticker-${outW}x${outH}.mp4`,
+            'video',
+            `${outW}×${outH}px · ${fps} fps · ${durationSec}s · ${formatBytes(blob.size)} · MP4 Sound Clip`,
+            'MP4 + Audio',
+            'live'
+          );
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to generate sticker.');
+      } finally {
+        setProgress(false);
+        updateActionButtons();
+      }
+    }
+
+    async function handleExtractAudio(format: 'ogg' | 'mp3'): Promise<void> {
+      const sourceFile = attachedAudioFile || (currentKind === 'video' ? currentFile : null);
+      if (!sourceFile) return;
+
+      setError(null);
+      btnExtractOgg.disabled = true;
+      btnExtractMp3.disabled = true;
+
+      const startSec = Math.max(0, Number.parseFloat(trimStartInput.value) || 0);
+      const durationSec = Math.max(0.5, Math.min(30, Number.parseFloat(trimDurationInput.value) || 6));
+      const inputName = `ain.${getFileExt(sourceFile.name, sourceFile.type)}`;
+      const outputName = `voice.${format}`;
+
+      try {
+        setProgress(true, 0.1, 'Loading FFmpeg engine...');
+        const blob = await runFFmpegJob(
+          async (ffmpeg) => {
+            await ffmpeg.writeFile(inputName, await fetchFile(sourceFile));
+            const args: string[] = [];
+            if (startSec > 0) args.push('-ss', String(startSec));
+            args.push('-i', inputName, '-t', String(durationSec), '-vn');
+            if (format === 'ogg') {
+              args.push('-c:a', 'libopus', '-b:a', '64k', '-vbr', 'on', outputName);
+            } else {
+              args.push('-c:a', 'libmp3lame', '-b:a', '96k', outputName);
+            }
+            const code = await ffmpeg.exec(args);
+            if (code !== 0) {
+              throw new Error('Could not extract audio. Make sure the source contains an audio track.');
+            }
+            const data = await ffmpeg.readFile(outputName);
+            await safeDeleteFile(ffmpeg, inputName);
+            await safeDeleteFile(ffmpeg, outputName);
+            return new Blob([new Uint8Array(data as Uint8Array)], {
+              type: format === 'ogg' ? 'audio/ogg' : 'audio/mpeg',
+            });
+          },
+          (msg) => setProgress(true, 0.1, msg),
+          (ratio) => setProgress(true, 0.15 + ratio * 0.85, `Extracting audio... ${Math.round(ratio * 100)}%`)
+        );
+
+        showResult(
+          blob,
+          `sticker-audio.${format}`,
+          'audio',
+          `${format.toUpperCase()} · ${durationSec}s · ${formatBytes(blob.size)}`,
+          format === 'ogg' ? 'WA Voice Note' : 'Audio Track',
+          'plain'
+        );
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to extract audio.');
+      } finally {
+        setProgress(false);
+        updateActionButtons();
+      }
+    }
+
+    // Event bindings
+    mediaInput.addEventListener('change', () => {
+      const file = mediaInput.files?.[0];
+      if (file) loadMediaFile(file);
+    });
+
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('is-dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      const file = e.dataTransfer?.files?.[0];
+      if (file) loadMediaFile(file);
+    });
+
+    btnFetchUrl.addEventListener('click', fetchMediaFromUrl);
+    urlInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        fetchMediaFromUrl();
+      }
+    });
+
+    audioInput.addEventListener('change', () => {
+      const file = audioInput.files?.[0] || null;
+      attachedAudioFile = file;
+      if (file) {
+        audioLabel.textContent = `Attached: ${file.name} (${formatBytes(file.size)})`;
+        btnClearAudio.hidden = false;
+      } else {
+        audioLabel.textContent = 'No extra audio attached (uses video audio if available).';
+        btnClearAudio.hidden = true;
+      }
+      updateActionButtons();
+    });
+
+    btnClearAudio.addEventListener('click', () => {
+      audioInput.value = '';
+      attachedAudioFile = null;
+      audioLabel.textContent = 'No extra audio attached (uses video audio if available).';
+      btnClearAudio.hidden = true;
+      updateActionButtons();
+    });
+
+    btnResetCrop.addEventListener('click', () => cropper.reset());
+
+    document.querySelectorAll<HTMLButtonElement>('[data-aspect]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-aspect]').forEach((el) => {
+          el.classList.remove('is-active');
+          el.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+        cropper.setAspect((btn.dataset.aspect || 'free') as AspectPreset);
+      });
+    });
+
+    function setOutputMode(mode: OutputMode): void {
+      outputMode = mode;
+      modeWebpBtn.classList.toggle('is-active', mode === 'webp');
+      modeWebpBtn.setAttribute('aria-pressed', String(mode === 'webp'));
+      modeMp4Btn.classList.toggle('is-active', mode === 'mp4');
+      modeMp4Btn.setAttribute('aria-pressed', String(mode === 'mp4'));
+      updateActionButtons();
+    }
+    modeWebpBtn.addEventListener('click', () => setOutputMode('webp'));
+    modeMp4Btn.addEventListener('click', () => setOutputMode('mp4'));
+
+    outWidthInput.addEventListener('input', () => {
+      if (!lockAspectCheckbox.checked) return;
+      const w = Number.parseInt(outWidthInput.value, 10);
+      if (w > 0) {
+        outHeightInput.value = String(Math.max(64, Math.round(w / Math.max(0.05, aspectRatioForInputs))));
+      }
+    });
+    outHeightInput.addEventListener('input', () => {
+      if (!lockAspectCheckbox.checked) return;
+      const h = Number.parseInt(outHeightInput.value, 10);
+      if (h > 0) {
+        outWidthInput.value = String(Math.max(64, Math.round(h * Math.max(0.05, aspectRatioForInputs))));
+      }
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-res]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const res = btn.dataset.res;
+        if (res === 'original') {
+          outWidthInput.value = String(sourceWidth);
+          outHeightInput.value = String(sourceHeight);
+        } else if (res) {
+          const [w, h] = res.split('x');
+          if (w && h) {
+            outWidthInput.value = w;
+            outHeightInput.value = h;
+          }
+        }
+      });
+    });
+
+    fpsSlider.addEventListener('input', () => {
+      fpsValue.textContent = `${fpsSlider.value} fps`;
+    });
+    qualitySlider.addEventListener('input', () => {
+      qualityValue.textContent = `${qualitySlider.value}%`;
+    });
+    borderWidthInput.addEventListener('input', () => {
+      borderWidthValue.textContent = `${borderWidthInput.value} px`;
+    });
+    borderEnabled.addEventListener('change', () => {
+      borderOptions.style.opacity = borderEnabled.checked ? '1' : '0.45';
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-color]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.dataset.color) borderColorInput.value = btn.dataset.color;
+      });
+    });
+
+    document.querySelectorAll<HTMLButtonElement>('[data-shape]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-shape]').forEach((el) => {
+          el.classList.remove('is-active');
+          el.setAttribute('aria-pressed', 'false');
+        });
+        btn.classList.add('is-active');
+        btn.setAttribute('aria-pressed', 'true');
+        borderShape = (btn.dataset.shape || 'rounded') as BorderShape;
+      });
+    });
+
+    btnGenerate.addEventListener('click', handleGenerate);
+    btnExtractOgg.addEventListener('click', () => handleExtractAudio('ogg'));
+    btnExtractMp3.addEventListener('click', () => handleExtractAudio('mp3'));
+  </script>
+</BaseLayout>

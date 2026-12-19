@@ -1,0 +1,26 @@
+---
+import { getTechIconPath } from '../lib/icons';
+
+interface Props {
+  label: string;
+}
+
+const { label } = Astro.props;
+const iconPath = getTechIconPath(label);
+---
+
+<span class="tag">
+  {iconPath && (
+    <svg
+      class="tag-icon"
+      viewBox="0 0 24 24"
+      width="13"
+      height="13"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d={iconPath} />
+    </svg>
+  )}
+  {label}
+</span>

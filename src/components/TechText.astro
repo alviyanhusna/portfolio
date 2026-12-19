@@ -1,0 +1,46 @@
+---
+import type { TechTextOptions } from '../lib/tech-text';
+
+interface Props extends TechTextOptions {
+  class?: string;
+  ariaHidden?: boolean;
+}
+
+const { class: className = '', ariaHidden = false, ...rest } = Astro.props;
+
+const options = Object.fromEntries(
+  Object.entries(rest).filter(([, value]) => value !== undefined)
+) as TechTextOptions;
+---
+
+<div
+  class:list={['tech-text', className]}
+  data-tech-text={JSON.stringify(options)}
+  role={ariaHidden ? undefined : 'img'}
+  aria-label={ariaHidden ? undefined : options.text || 'alvainds'}
+  aria-hidden={ariaHidden ? 'true' : undefined}
+>
+  <canvas class="tech-text-canvas"></canvas>
+</div>
+
+<script>
+  import { mountTechText, type TechTextOptions } from '../lib/tech-text';
+
+  const initTechTexts = () => {
+    const nodes = document.querySelectorAll<HTMLElement>('[data-tech-text]');
+    nodes.forEach((el) => {
+      if (el.dataset.techTextMounted === '1') return;
+      el.dataset.techTextMounted = '1';
+      let parsed: TechTextOptions = {};
+      try {
+        parsed = JSON.parse(el.dataset.techText || '{}') as TechTextOptions;
+      } catch {
+        parsed = {};
+      }
+      mountTechText(el, parsed);
+    });
+  };
+
+  initTechTexts();
+  document.addEventListener('astro:page-load', initTechTexts);
+</script>

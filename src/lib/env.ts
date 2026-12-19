@@ -13,6 +13,11 @@ export interface AppEnv {
   DISCORD_WEBHOOK_URL: string;
   PUBLIC_LINKEDIN_URL: string;
   PUBLIC_CV_URL: string;
+  PUBLIC_CONTACT_EMAIL: string;
+  RESEND_API_KEY: string;
+  RESEND_FROM_EMAIL: string;
+  CONTACT_NOTIFY_EMAIL: string;
+  PUBLIC_CF_ANALYTICS_TOKEN: string;
 }
 
 function readVar(key: keyof AppEnv): string {
@@ -45,5 +50,10 @@ export function getEnv(): AppEnv {
     DISCORD_WEBHOOK_URL: readVar('DISCORD_WEBHOOK_URL'),
     PUBLIC_LINKEDIN_URL: readVar('PUBLIC_LINKEDIN_URL'),
     PUBLIC_CV_URL: readVar('PUBLIC_CV_URL'),
+    PUBLIC_CONTACT_EMAIL: readVar('PUBLIC_CONTACT_EMAIL'),
+    RESEND_API_KEY: readVar('RESEND_API_KEY'),
+    RESEND_FROM_EMAIL: readVar('RESEND_FROM_EMAIL'),
+    CONTACT_NOTIFY_EMAIL: readVar('CONTACT_NOTIFY_EMAIL'),
+    PUBLIC_CF_ANALYTICS_TOKEN: readVar('PUBLIC_CF_ANALYTICS_TOKEN'),
   };
 }

@@ -1,10 +1,17 @@
-import { neon } from '@neondatabase/serverless';
+import { neon, type NeonQueryFunction } from '@neondatabase/serverless';
 
-export function getDb(databaseUrl: string) {
+const clientCache = new Map<string, NeonQueryFunction<false, false>>();
+
+export function getDb(databaseUrl: string): NeonQueryFunction<false, false> {
   if (!databaseUrl) {
-    throw new Error('DATABASE_URL belum dikonfigurasi.');
+    throw new Error('DATABASE_URL is not configured.');
   }
-  return neon(databaseUrl);
+  let client = clientCache.get(databaseUrl);
+  if (!client) {
+    client = neon(databaseUrl);
+    clientCache.set(databaseUrl, client);
+  }
+  return client;
 }
 
 export interface ProjectRow {

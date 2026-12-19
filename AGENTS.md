@@ -32,3 +32,4 @@ Jalankan perintah pengembangan dari direktori Docker Compose induk:
    - Jangan tampilkan tautan `/admin` di navigasi publik.
    - Pada `/admin`, form **Tambah Proyek Baru** harus tetap tersembunyi secara *default* di balik tombol `#toggle-add-project`.
 4. **GitHub**: Gunakan akun `alviyanhusna` untuk operasi `git` dan `gh` pada repositori ini.
+5. **Verifikasi Live Dev Server**: Setelah mengubah file di `src/` atau `astro.config.mjs`, wajib verifikasi `npm run check`/`npm run build` sekaligus respons live `http://localhost:4321/` (jalankan `docker restart portfolio-astro` jika `astro.config.mjs` diubah atau HTML live belum mencerminkan perubahan terbaru) sebelum menyatakan tugas selesai.
